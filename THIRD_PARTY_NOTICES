@@ -1,0 +1,39 @@
+GLFW:
+    Version:    3.5.1
+    License:    zlib/libpng
+    Path:       vendor/glfw
+
+GLAD:
+    Version:    0.1.36 Generated GL 4.6 Loader
+    License:    MIT Generated Public Domain / WTFPL / CC0 khrplatform.h Khronos own license
+    Path:       vendor/glad
+
+cGLM:
+    Version:    0.9.8
+    License:    MIT
+    Path:       vendor/cglm
+
+cglTF:
+    Version:    1.15
+    License:    MIT
+    Path:       vendor/cgltf
+
+stb:
+    Version:
+    License:    MIT
+    Path:       vendor/stb
+
+tinyobjloader:
+    Version:
+    License:    MIT
+    Path:       vendor/tinyobjloader
+
+miniaudio:
+    Version:    0.11.26
+    License:    MIT-0
+    Path:       vendor/miniaudio
+
+uthash:
+    Version:
+    License:    BSD-1-Clause
+    Path:       vendor/uthash

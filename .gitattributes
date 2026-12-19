@@ -1,0 +1,16 @@
+* text=auto
+
+vendor/** -text
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.bmp binary
+*.tga binary
+*.blend binary
+*.blend1 binary
+*.glb binary
+*.exe binary
+*.dll binary
+*.pdb binary
+*.zip binary

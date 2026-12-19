@@ -1,0 +1,359 @@
+#include "r_mesh.h"
+#include "r_shader.h"
+
+#include <glad/glad.h>
+#include <cglm/cglm.h>
+
+#include <stdlib.h>
+#include <math.h>
+#include <stdbool.h>
+#include <string.h>
+
+#include "g_game.h"
+#include "r_material.h"
+#include "r_object.h"
+#include "u_obj.h"
+#include "g_player.h"
+
+typedef struct {
+    vec3 position;
+    vec3 scale;
+} LevelBlock;
+
+LevelBlock k_levelBlocks[] = {
+    { { 0.000f, -1.743f, -44.171f }, { 12.259f, 0.217f, 46.306f } },  // Cube
+    { { 0.000f, -0.778f, -3.014f }, { 2.984f, 0.176f, 1.000f } },  // Cube.001
+    { { 0.000f, 0.149f, -9.042f }, { 2.984f, 0.176f, 1.000f } },  // Cube.002
+    { { 0.000f, 2.183f, -21.059f }, { 2.984f, 0.176f, 1.000f } },  // Cube.003
+    { { 0.000f, 1.198f, -15.000f }, { 2.984f, 0.176f, 1.000f } },  // Cube.004
+    { { -2.544f, 2.183f, -28.458f }, { -0.094f, -0.176f, -2.455f } },  // Cube.005
+    { { 0.000f, 2.183f, -35.137f }, { 2.984f, 0.176f, 0.296f } },  // Cube.006
+    { { 0.000f, 2.183f, -41.023f }, { 2.984f, 0.176f, 1.000f } },  // Cube.007
+    { { -2.373f, 2.183f, -46.985f }, { 1.062f, 0.176f, 1.000f } },  // Cube.008
+    { { 2.772f, 3.154f, -53.009f }, { 1.062f, 0.176f, 1.000f } },  // Cube.009
+    { { 2.772f, 5.167f, -65.083f }, { 1.062f, 0.176f, 1.000f } },  // Cube.010
+    { { -2.373f, 4.230f, -59.059f }, { 1.062f, 0.176f, 1.000f } },  // Cube.011
+    { { 3.851f, 4.309f, -71.189f }, { 0.754f, 1.690f, 0.754f } },  // Cube.012
+    { { 2.255f, 5.313f, -74.803f }, { 0.754f, 1.690f, 0.754f } },  // Cube.013
+    { { -1.991f, 7.311f, -81.756f }, { 0.754f, 1.690f, 0.754f } },  // Cube.014
+    { { -0.396f, 6.307f, -78.142f }, { 0.754f, 1.690f, 0.754f } },  // Cube.015
+    { { -1.142f, 9.310f, -88.842f }, { 0.754f, 1.690f, 0.754f } },  // Cube.018
+    { { -4.003f, 8.306f, -85.228f }, { 0.754f, 1.690f, 0.754f } },  // Cube.019
+    { { 4.498f, 11.670f, -87.260f }, { 1.383f, 0.176f, 1.000f } },  // Cube.016
+    { { 2.073f, 13.771f, -72.966f }, { 1.062f, 0.176f, 1.000f } },  // Cube.017
+    { { 2.772f, 14.794f, -68.003f }, { 1.062f, 0.176f, 1.000f } },  // Cube.020
+    { { 2.772f, 12.811f, -78.076f }, { 1.062f, 0.176f, 1.000f } },  // Cube.021
+    { { 4.272f, 11.811f, -82.952f }, { 1.062f, 0.176f, 1.000f } },  // Cube.022
+};
+
+static const size_t k_checkpoints[] = { 16 };
+
+typedef struct {
+    Player player;
+    Shader shader;
+    Material planeMaterial;
+    Material cubeMaterial;
+    MeshAsset cube;
+    Texture planeTexture;
+    Texture cubeTexture;
+    Object *objects;
+    size_t objectCount;
+    vec3 respawnPosition;
+    int   checkpointIndex;
+
+    Material sightMaterial;
+    Texture sightTexture;
+    MeshAsset sightMesh;
+    Object sight;
+} Scene;
+
+static AABB playerAABB(const Player *p) {
+    const float hw = 0.4f;
+    AABB b;
+    b.min[0] = p->position[0] - hw;
+    b.max[0] = p->position[0] + hw;
+    b.min[1] = p->position[1] - p->halfHeight;
+    b.max[1] = p->position[1] + p->halfHeight;
+    b.min[2] = p->position[2] - hw;
+    b.max[2] = p->position[2] + hw;
+    return b;
+}
+
+static void resolvePlayerAABB(Player *p, const AABB *b, AABB *pbox) {
+    float ox = fminf(pbox->max[0], b->max[0]) - fmaxf(pbox->min[0], b->min[0]);
+    float oy = fminf(pbox->max[1], b->max[1]) - fmaxf(pbox->min[1], b->min[1]);
+    float oz = fminf(pbox->max[2], b->max[2]) - fmaxf(pbox->min[2], b->min[2]);
+
+    if (ox < oy && ox < oz) {
+        float sign = (p->position[0] < (b->min[0] + b->max[0]) * 0.5f) ? -1.f : 1.f;
+        p->position[0] += sign * ox;
+        p->velocity[0] = 0.f;
+    } else if (oz < oy) {
+        float sign = (p->position[2] < (b->min[2] + b->max[2]) * 0.5f) ? -1.f : 1.f;
+        p->position[2] += sign * oz;
+        p->velocity[2] = 0.f;
+    } else {
+        if (p->velocity[1] <= 0.f) {
+            p->position[1] = b->max[1] + p->halfHeight;
+            p->onGround = true;
+        } else {
+            p->position[1] = b->min[1] - p->halfHeight;
+        }
+        p->velocity[1] = 0.f;
+    }
+
+    *pbox = playerAABB(p);
+}
+
+static void respawnPlayer(Game *game, Scene *scene, Player *p) {
+    glm_vec3_copy(scene->respawnPosition, p->position);
+    p->velocity[0] = p->velocity[1] = p->velocity[2] = 0.f;
+    p->onGround = false;
+
+    game->camera.pitch = 0.f;
+}
+
+static CPUMesh makeSightMesh(CPUMesh *m) {
+    m->vs = 3;
+    m->vc = 4;
+    m->ts = 2;
+    m->tc = 4;
+    m->ic = 6;
+
+    m->v = malloc(sizeof(float) * 4 * 3);
+    m->t = malloc(sizeof(float) * 4 * 2);
+    m->i = malloc(sizeof(unsigned int) * 6);
+
+    if (!m->v || !m->t || !m->i) {
+        freeCPUMesh(m);
+    }
+
+    const float h = 0.5f;
+
+    const float vertices[] = {
+        -h, -h, 0.f,
+         h, -h, 0.f,
+         h,  h, 0.f,
+        -h,  h, 0.f
+    };
+
+    const float uvs[] = {
+        0.f, 0.f,
+        1.f, 0.f,
+        1.f, 1.f,
+        0.f, 1.f
+    };
+
+    const unsigned int indices[] = {
+        0, 1, 2,
+        0, 2, 3
+    };
+
+    memcpy(m->v, vertices, sizeof(vertices));
+    memcpy(m->t, uvs, sizeof(uvs));
+    memcpy(m->i, indices, sizeof(indices));
+}
+
+static void initScene(Scene *scene) {
+    scene->shader = newShader("resources/shaders/shader.vert", "resources/shaders/shader.frag");
+
+    scene->planeMaterial = newMaterial();
+    if (loadTexture("resources/textures/plane3.jpg", &scene->planeTexture, TEXTURE_OPTIONS_WORLD)) printf("Failed to load texture plane3.jpg");
+    scene->planeMaterial.albedoMap = scene->planeTexture;
+
+    scene->cubeMaterial = newMaterial();
+    if (loadTexture("resources/textures/box.jpg", &scene->cubeTexture, TEXTURE_OPTIONS_WORLD)) printf("Failed to load texture box.jpg");
+    scene->cubeMaterial.albedoMap = scene->cubeTexture;
+
+    scene->sightMaterial = newMaterial();
+    if (loadTexture("resources/textures/sight.png", &scene->sightTexture, TEXTURE_OPTIONS_PIXEL)) printf("Failed to load texture sight.png");
+    scene->sightMaterial.albedoMap = scene->sightTexture;
+
+    CPUMesh sightCPUMesh = {0};
+    makeSightMesh(&sightCPUMesh);
+    scene->sightMesh.gpu = installMesh(&sightCPUMesh);
+    freeCPUMesh(&sightCPUMesh);
+
+    CPUMesh cube_obj;
+    loadObjMesh("resources/models/cube.obj", &cube_obj, NULL, 0);
+    scene->cube.gpu = installMesh(&cube_obj);
+    scene->cube.localBounds = makeAABBFromMesh(&cube_obj);
+    freeCPUMesh(&cube_obj);
+
+    scene->objectCount = sizeof(k_levelBlocks) / sizeof(k_levelBlocks[0]);
+    scene->objects = malloc(sizeof(Object) * scene->objectCount);
+
+    for (size_t i = 0; i < scene->objectCount; i++) {
+        scene->objects[i].shader   = &scene->shader;
+        scene->objects[i].meshAsset = &scene->cube;
+        scene->objects[i].material = &scene->cubeMaterial;
+        glm_mat4_identity(scene->objects[i].model);
+        glm_translate(scene->objects[i].model, k_levelBlocks[i].position);
+        glm_scale(scene->objects[i].model, k_levelBlocks[i].scale);
+    }
+
+    scene->objects[0].material = &scene->planeMaterial;
+
+    scene->sight.shader = &scene->shader;
+    scene->sight.material = &scene->sightMaterial;
+    scene->sight.meshAsset = &scene->sightMesh;
+    glm_mat4_identity(scene->sight.model);
+    glm_translate(scene->sight.model, (vec3){ 320.f, 240.f, 0.f });
+    glm_scale(scene->sight.model, (vec3){ 32.f, 32.f, 1.f });
+
+    scene->player = (Player){
+        .position   = { 0.f, 3.f, 0.f },
+        .velocity   = { 0.f, 0.f, 0.f },
+        .onGround   = false,
+        .halfHeight = 1.5f
+    };
+
+    scene->respawnPosition[0] = 0.f;
+    scene->respawnPosition[1] = 3.f;
+    scene->respawnPosition[2] = 0.f;
+    scene->checkpointIndex = -1;
+}
+
+static void freeScene(Scene *scene) {
+    deleteShader(&scene->shader);
+    uninstallMesh(&scene->cube.gpu);
+    free(scene->objects);
+    uninstallMesh(&scene->sightMesh.gpu);
+    unloadTexture(&scene->planeTexture);
+    unloadTexture(&scene->cubeTexture);
+    unloadTexture(&scene->sightTexture);
+}
+
+static void drawSight(Game *game, Scene *scene, float width, float height) {
+    mat4 view, projection;
+    glm_mat4_identity(view);
+    glm_ortho(0.f, width, height, 0.f, -1.f, 1.f, projection);
+
+    glm_mat4_identity(scene->sight.model);
+    glm_translate(scene->sight.model,
+                  (vec3){ width * 0.5f, height * 0.5f, 0.f });
+    glm_scale(scene->sight.model,
+              (vec3){ 32.f, 32.f, 1.f });
+
+    useShader(&scene->shader);
+    glUniformMatrix4fv(scene->shader.u_view, 1, GL_FALSE, &view[0][0]);
+    glUniformMatrix4fv(scene->shader.u_projection, 1, GL_FALSE, &projection[0][0]);
+
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+    glDisable(GL_DEPTH_TEST);
+    glDepthMask(GL_FALSE);
+
+    drawObject(&scene->sight);
+
+    glDepthMask(GL_TRUE);
+    glEnable(GL_DEPTH_TEST);
+    glDisable(GL_BLEND);
+}
+
+static void inLoop(Game *game, float dt, float time, InputState in, void *user) {
+    (void)time;
+    Scene *scene = user;
+    Player *p = &scene->player;
+
+    vec3 forward = { cosf(game->camera.yaw), 0.f, sinf(game->camera.yaw) };
+    glm_vec3_normalize(forward);
+    vec3 right;
+    glm_vec3_cross(forward, (vec3){0.f, 1.f, 0.f}, right);
+    glm_vec3_normalize(right);
+
+    vec3 wish = {0.f, 0.f, 0.f};
+    if (in & KEY_W) glm_vec3_add(wish, forward, wish);
+    if (in & KEY_S) glm_vec3_sub(wish, forward, wish);
+    if (in & KEY_D) glm_vec3_add(wish, right, wish);
+    if (in & KEY_A) glm_vec3_sub(wish, right, wish);
+
+    float wl = glm_vec3_norm(wish);
+    if (wl > 0.f) glm_vec3_scale(wish, 1.f / wl, wish);
+
+    const float maxSpeed = 5.f;
+    const float k = 8.f;
+    float alpha = 1.f - expf(-k * dt);
+
+    vec3 targetVel;
+    glm_vec3_scale(wish, maxSpeed, targetVel);
+
+    vec3 horizVel = { p->velocity[0], 0.f, p->velocity[2] };
+    glm_vec3_lerp(horizVel, targetVel, alpha, horizVel);
+    p->velocity[0] = horizVel[0];
+    p->velocity[2] = horizVel[2];
+
+    p->position[0] += p->velocity[0] * 1.5f * dt;
+    p->position[2] += p->velocity[2] * 1.5f * dt;
+
+    p->velocity[1] -= 9.8f * dt;
+    p->position[1] += p->velocity[1] * dt;
+
+    p->onGround = false;
+    AABB pbox = playerAABB(p);
+
+    for (size_t i = 0; i < scene->objectCount; i++) {
+        AABB aabb = makeAABBFromAABBWithModel(scene->objects[i].meshAsset->localBounds, scene->objects[i].model);
+        if (aabbOverlap(&pbox, &aabb)) {
+            resolvePlayerAABB(p, &aabb, &pbox);
+        }
+    }
+
+    bool jumpDown = (in & KEY_SPACE) != 0;
+    if (jumpDown && p->onGround) {
+        p->velocity[1] = 5.f;
+        p->onGround = false;
+    }
+
+    for (size_t k = 0; k < sizeof(k_checkpoints) / sizeof(k_checkpoints[0]); k++) {
+        size_t idx = k_checkpoints[k];
+        if ((int)idx <= scene->checkpointIndex) continue;
+
+        AABB box = makeAABBFromAABBWithModel(
+            scene->objects[idx].meshAsset->localBounds,
+            scene->objects[idx].model);
+
+        AABB trigger = box;
+        trigger.max[1] += p->halfHeight * 2.f;
+
+        if (aabbOverlap(&pbox, &trigger)) {
+            scene->checkpointIndex = (int)idx;
+            scene->respawnPosition[0] = (box.min[0] + box.max[0]) * 0.5f;
+            scene->respawnPosition[1] = box.max[1] + p->halfHeight;
+            scene->respawnPosition[2] = (box.min[2] + box.max[2]) * 0.5f;
+        }
+    }
+
+    if (p->position[1] < -10.f) {
+        respawnPlayer(game, scene, p);
+    }
+
+    setCameraPosition(&game->camera, p->position);
+
+    mat4 view, proj;
+    getViewMatrix(&game->camera, &view);
+    getProjectionMatrix(&game->camera, &proj);
+
+    useShader(&scene->shader);
+    glUniformMatrix4fv(scene->shader.u_view, 1, GL_FALSE, &view[0][0]);
+    glUniformMatrix4fv(scene->shader.u_projection, 1, GL_FALSE, &proj[0][0]);
+    for (size_t i = 0; i < scene->objectCount; i++) {
+        drawObject(&scene->objects[i]);
+    }
+    drawSight(game, scene, game->width, game->height);
+}
+
+int main(void) {
+    Game game = {0};
+    Scene scene = {0};
+
+    initGame(&game);
+    initScene(&scene);
+
+    runGame(&game, inLoop, &scene);
+
+    freeScene(&scene);
+
+    endGame(&game);
+    return 0;
+}

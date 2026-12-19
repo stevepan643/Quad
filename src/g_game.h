@@ -1,0 +1,37 @@
+/* 
+ * g_game.h
+ *
+ * Copyright (c) 2026 Steve Pan
+ * SPDX-License-Identifier: MIT
+ * 
+ * This file is part of Quad.
+ * Created at 12/19/2026
+ */
+
+#ifndef QUAD_G_GAME_H
+#define QUAD_G_GAME_H
+
+#include "r_camera.h"
+
+#define GLFW_INCLUDE_NONE
+#include "GLFW/glfw3.h"
+
+#include "g_input.h"
+
+typedef struct {
+    GLFWwindow *window;
+    Camera camera;
+
+    bool cursorCaptured;
+    InputState inputState;
+    MouseState mouseState;
+
+    int width, height;
+} Game;
+
+void initGame(Game *game);
+void endGame(Game *game);
+
+void runGame(Game *game, void(*inLoop)(Game *game, float deltaTime, float time, InputState inputState, void *user), void *user);
+
+#endif //QUAD_G_GAME_H
