@@ -14,25 +14,23 @@
 #include <glad/glad.h>
 #include <stddef.h>
 
+#include "g_error.h"
+
 typedef struct {
-    float *v;           /* vertex positions */
-    size_t vs;          /* components per vertex (usually 3 or 2) */
-    size_t vc;          /* vertex count */
-    float *t;           /* texture coords, can be NULL */
-    size_t ts;          /* components per texcoord (usually 2) */
-    size_t tc;          /* texcoord count (== vc when present) */
-    float *c;           /* color, can be NULL */
-    size_t cs;          /* components per color (3 or 4) */
-    size_t cc;          /* color count (== vc when present) */
-    unsigned int *i;    /* indices, nonnull */
-    size_t ic;          /* index count */
+    float    *positions;   /* 3 count = vc */
+    float    *uvs;         /* 2 count = vc */
+    float    *colors;      /* 4 count = vc */
+    uint32_t *indices;     /*   count = ic */
+
+    size_t vc;
+    size_t ic;
 } CPUMesh;
 
 typedef struct {
     GLuint vao;
     GLuint vbo_pos;
     GLuint vbo_uv;
-    GLuint vbo_col;
+    GLuint vbo_color;
     GLuint ebo;
     GLsizei index_count;
     GLsizei vertex_count;
@@ -40,10 +38,11 @@ typedef struct {
     int loc_pos, loc_uv, loc_col;
 } GPUMesh;
 
-void freeCPUMesh(CPUMesh *mesh);
+void releaseCPUMesh(CPUMesh *mesh);
 
-GPUMesh installMesh(const CPUMesh *mesh);
-void   uninstallMesh(const GPUMesh *mesh);
+Result loadGPUMesh(const CPUMesh *cpu, GPUMesh *gpu);
+void releaseGPUMesh(const GPUMesh *mesh);
+
 void   drawMesh(const GPUMesh *mesh);
 
 #endif /* QUAD_R_MESH_H */

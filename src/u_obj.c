@@ -72,29 +72,24 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
 
     free(tab);
 
-    mesh->vs = 3;
     mesh->vc = out_vc;
-    mesh->v = (float *)malloc(out_vc * 3 * sizeof(float));
-    if (!mesh->v) { free(tmp_indices); return -1; }
+    mesh->positions = (float *)malloc(out_vc * 3 * sizeof(float));
+    if (!mesh->positions) { free(tmp_indices); return -1; }
 
     int has_uv = (scene->attrib.texcoords.count > 0);
     int has_col = (scene->attrib.colors.count > 0);
 
     if (has_uv) {
-        mesh->ts = 2;
-        mesh->tc = out_vc;
-        mesh->t = (float *)malloc(out_vc * 2 * sizeof(float));
-        if (!mesh->t) { free(mesh->v); free(tmp_indices); return -1; }
+        mesh->uvs = (float *)malloc(out_vc * 2 * sizeof(float));
+        if (!mesh->uvs) { free(mesh->positions); free(tmp_indices); return -1; }
     }
     if (has_col) {
-        mesh->cs = 3;
-        mesh->cc = out_vc;
-        mesh->c = (float *)malloc(out_vc * 3 * sizeof(float));
-        if (!mesh->c) { free(mesh->v); free(mesh->t); free(tmp_indices); return -1; }
+        mesh->colors = (float *)malloc(out_vc * 4 * sizeof(float));
+        if (!mesh->colors) { free(mesh->uvs); free(mesh->positions); free(tmp_indices); return -1; }
     }
 
     tab = (dedup_entry *)calloc(cap, sizeof(dedup_entry));
-    if (!tab) { free(mesh->v); free(mesh->t); free(mesh->c); free(tmp_indices); return -1; }
+    if (!tab) { free(mesh->colors); free(mesh->uvs); free(mesh->positions); free(tmp_indices); return -1; }
     for (size_t i = 0; i < cap; i++) tab[i].vi = -1;
 
     size_t next_out = 0;
@@ -117,29 +112,29 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
                 tab[slot].out = (unsigned int)next_out;
 
                 const float *vp = scene->attrib.vertices.ptr + (size_t)vi * 3;
-                mesh->v[next_out * 3 + 0] = vp[0];
-                mesh->v[next_out * 3 + 1] = vp[1];
-                mesh->v[next_out * 3 + 2] = vp[2];
+                mesh->positions[next_out * 3 + 0] = vp[0];
+                mesh->positions[next_out * 3 + 1] = vp[1];
+                mesh->positions[next_out * 3 + 2] = vp[2];
 
                 if (has_uv && ti >= 0) {
                     const float *tp = scene->attrib.texcoords.ptr + (size_t)ti * 2;
-                    mesh->t[next_out * 2 + 0] = tp[0];
-                    mesh->t[next_out * 2 + 1] = tp[1];
+                    mesh->uvs[next_out * 2 + 0] = tp[0];
+                    mesh->uvs[next_out * 2 + 1] = tp[1];
                 } else if (has_uv) {
-                    mesh->t[next_out * 2 + 0] = 0.0f;
-                    mesh->t[next_out * 2 + 1] = 0.0f;
+                    mesh->uvs[next_out * 2 + 0] = 0.0f;
+                    mesh->uvs[next_out * 2 + 1] = 0.0f;
                 }
 
                 if (has_col) {
                     if ((size_t)vi * 3 + 2 < scene->attrib.colors.count) {
                         const float *cp = scene->attrib.colors.ptr + (size_t)vi * 3;
-                        mesh->c[next_out * 3 + 0] = cp[0];
-                        mesh->c[next_out * 3 + 1] = cp[1];
-                        mesh->c[next_out * 3 + 2] = cp[2];
+                        mesh->colors[next_out * 4 + 0] = cp[0];
+                        mesh->colors[next_out * 4 + 1] = cp[1];
+                        mesh->colors[next_out * 4 + 2] = cp[2];
                     } else {
-                        mesh->c[next_out * 3 + 0] = 1.0f;
-                        mesh->c[next_out * 3 + 1] = 1.0f;
-                        mesh->c[next_out * 3 + 2] = 1.0f;
+                        mesh->colors[next_out * 4 + 0] = 1.0f;
+                        mesh->colors[next_out * 4 + 1] = 1.0f;
+                        mesh->colors[next_out * 4 + 2] = 1.0f;
                     }
                 }
 
@@ -151,7 +146,7 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
     free(tab);
 
     mesh->ic = total_indices;
-    mesh->i = tmp_indices;
+    mesh->indices = tmp_indices;
 
     return 0;
 }

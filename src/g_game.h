@@ -17,6 +17,7 @@
 #include "GLFW/glfw3.h"
 
 #include "g_input.h"
+#include "g_manager.h"
 
 typedef struct {
     GLFWwindow *window;
@@ -27,6 +28,8 @@ typedef struct {
     MouseState mouseState;
 
     int width, height;
+
+    ResourceManager manager;
 } Game;
 
 void initGame(Game *game);

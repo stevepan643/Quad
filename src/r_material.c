@@ -16,7 +16,7 @@ Material newMaterial(void) {
         .roughness = 1.f,
         .metallic  = 0.f,
         .alpha     = 1.f,
-        .albedoMap = 0, .normalMap = 0, .roughnessMap = 0
+        .albedoMap = 0, .normalMap = 0, .roughnessMap = 0,
     };
     return m;
 }
@@ -45,9 +45,9 @@ void useMaterial(const Shader *shader, const Material *m) {
 
     const GLuint white = getWhiteTexture();
     glActiveTexture(GL_TEXTURE0 + TEX_UNIT_ALBEDO);
-    glBindTexture(GL_TEXTURE_2D, m->albedoMap.id ? m->albedoMap.id : white);
+    glBindTexture(GL_TEXTURE_2D, m->albedoMap ? m->albedoMap->id : white);
     glActiveTexture(GL_TEXTURE0 + TEX_UNIT_NORMAL);
-    glBindTexture(GL_TEXTURE_2D, m->normalMap.id ? m->normalMap.id : white);
+    glBindTexture(GL_TEXTURE_2D, m->normalMap ? m->normalMap->id : white);
     glActiveTexture(GL_TEXTURE0 + TEX_UNIT_ROUGHNESS);
-    glBindTexture(GL_TEXTURE_2D, m->roughnessMap.id ? m->roughnessMap.id : white);
+    glBindTexture(GL_TEXTURE_2D, m->roughnessMap ? m->roughnessMap->id : white);
 }

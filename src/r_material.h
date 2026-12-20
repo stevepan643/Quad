@@ -22,9 +22,9 @@ typedef struct {
     float metallic;
     float alpha;
 
-    Texture albedoMap;
-    Texture normalMap;
-    Texture roughnessMap;
+    const GPUTexture *albedoMap;
+    const GPUTexture *normalMap;
+    const GPUTexture *roughnessMap;
 } Material;
 
 Material newMaterial(void);

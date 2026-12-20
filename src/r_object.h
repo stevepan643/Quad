@@ -15,7 +15,7 @@
 
 typedef struct {
     MeshAsset *meshAsset;
-    Material *material;
+    const Material *material;
     Shader *shader;
     mat4 model;
 } Object;

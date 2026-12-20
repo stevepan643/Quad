@@ -27,6 +27,8 @@ add_executable(Quad
         src/g_asset.h
         src/r_texture.h
         src/r_texture.c
+        src/g_manager.h
+        src/g_manager.c
 )
 
 target_link_libraries(Quad PUBLIC glfw glad cglm tinyobjloader_c miniaudio uthash cgltf stb)

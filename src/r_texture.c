@@ -14,55 +14,45 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
-Result loadTexture(const char *path, Texture *texture, TextureOptions options) {
-    if (!path || !texture) return RESULT_ERR_INVALID_ARG;
-    texture->id = 0;
+Result loadCPUTexture(const char *path, CPUTexture *texture) {
+    if (path == NULL) return RESULT_ERR_NULL_POINTER;
+    if (texture == NULL) return RESULT_ERR_NULL_POINTER;
 
-    if (options.magFilter != GL_NEAREST && options.magFilter != GL_LINEAR)
-        return RESULT_ERR_INVALID_ARG;
-
-    bool minUsesMipmap = false;
-    switch (options.minFilter) {
-        case GL_NEAREST:
-        case GL_LINEAR:
-            break;
-        case GL_NEAREST_MIPMAP_NEAREST:
-        case GL_LINEAR_MIPMAP_NEAREST:
-        case GL_NEAREST_MIPMAP_LINEAR:
-        case GL_LINEAR_MIPMAP_LINEAR:
-            minUsesMipmap = true;
-            break;
-        default:
-            return RESULT_ERR_INVALID_ARG;
-    }
-
-    int w, h, channels;
     stbi_set_flip_vertically_on_load(1);
-    unsigned char *data = stbi_load(path, &w, &h, &channels, 4);
-    if (!data) return RESULT_ERR_IO_OPEN;
 
-    GLuint tex = 0;
-    glGenTextures(1, &tex);
-    glBindTexture(GL_TEXTURE_2D, tex);
+    uint8_t *data = stbi_load(path, &texture->w, &texture->h, &texture->channels, 4);
+    if (data == NULL) return RESULT_ERR_IO_OPEN;
 
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, w, h, 0,
-                 GL_RGBA, GL_UNSIGNED_BYTE, data);
+    texture->data = data;
+
+    return RESULT_OK;
+}
+void   releaseCPUTexture(const CPUTexture *texture) {
+    if (texture == NULL) return;
+    if (texture->data == NULL) return;
+    stbi_image_free(texture->data);
+}
+
+Result loadGPUTexture(const CPUTexture *cpu, GPUTexture *gpu, const TextureOptions options) {
+    if (cpu == NULL || gpu == NULL) return RESULT_ERR_NULL_POINTER;
+
+    glGenTextures(1, &gpu->id);
+    glBindTexture(GL_TEXTURE_2D, gpu->id);
+
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA,
+        cpu->w, cpu->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, cpu->data);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, options.wrapS);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, options.wrapT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, options.minFilter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, options.magFilter);
 
-    if (options.generateMipmap || minUsesMipmap)
+    if (options.generateMipmap)
         glGenerateMipmap(GL_TEXTURE_2D);
-
-    stbi_image_free(data);
-    texture->id = tex;
 
     return RESULT_OK;
 }
-
-void unloadTexture(Texture *texture) {
-    glDeleteTextures(1, &texture->id);
-    texture->id = 0;
+void   releaseGPUTexture(GPUTexture *gpu) {
+    if (gpu == NULL) return;
+    glDeleteTextures(1, &gpu->id);
 }

@@ -25,44 +25,52 @@ static void upload_attrib(GLuint *vbo, GLint loc, const float *data,
     glVertexAttribPointer((GLuint)loc, (GLint)comps, GL_FLOAT, GL_FALSE, 0, (void *)0);
 }
 
-GPUMesh installMesh(const CPUMesh *mesh) {
-    GPUMesh m = {0};
-    m.mode         = GL_TRIANGLES;
-    m.index_count  = (GLsizei)mesh->ic;
-    m.vertex_count = (GLsizei)mesh->vc;
-    m.loc_pos = 0;
-    m.loc_uv  = 1;
-    m.loc_col = 2;
+void releaseCPUMesh(CPUMesh *mesh) {
+    if (!mesh) return;
+    free(mesh->positions);  mesh->positions = NULL;
+    free(mesh->uvs);  mesh->uvs = NULL;
+    free(mesh->colors);  mesh->colors = NULL;
+    free(mesh->indices);  mesh->indices = NULL;
+    mesh->vc = mesh->ic = 0;
+}
 
-    glGenVertexArrays(1, &m.vao);
-    glBindVertexArray(m.vao);
+Result loadGPUMesh(const CPUMesh *cpu, GPUMesh *gpu) {
+    gpu->mode         = GL_TRIANGLES;
+    gpu->index_count  = (GLsizei)cpu->ic;
+    gpu->vertex_count = (GLsizei)cpu->vc;
+    gpu->loc_pos = 0;
+    gpu->loc_uv  = 1;
+    gpu->loc_col = 2;
 
-    upload_attrib(&m.vbo_pos, m.loc_pos, mesh->v, mesh->vc, mesh->vs);
+    glGenVertexArrays(1, &gpu->vao);
+    glBindVertexArray(gpu->vao);
 
-    if (mesh->t && mesh->tc)
-        upload_attrib(&m.vbo_uv, m.loc_uv, mesh->t, mesh->tc, mesh->ts);
+    upload_attrib(&gpu->vbo_pos, gpu->loc_pos, cpu->positions, cpu->vc, 3);
 
-    if (mesh->c && mesh->cc)
-        upload_attrib(&m.vbo_col, m.loc_col, mesh->c, mesh->cc, mesh->cs);
+    if (cpu->uvs)
+        upload_attrib(&gpu->vbo_uv, gpu->loc_uv, cpu->uvs, cpu->vc, 2);
 
-    if (mesh->i && mesh->ic) {
-        glGenBuffers(1, &m.ebo);
-        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, m.ebo);
+    if (cpu->colors)
+        upload_attrib(&gpu->vbo_color, gpu->loc_col, cpu->colors, cpu->vc, 4);
+
+    if (cpu->indices) {
+        glGenBuffers(1, &gpu->ebo);
+        glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gpu->ebo);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-                     (GLsizeiptr)(mesh->ic * sizeof(unsigned int)),
-                     mesh->i, GL_STATIC_DRAW);
+                     (GLsizeiptr)(cpu->ic * sizeof(unsigned int)),
+                     cpu->indices, GL_STATIC_DRAW);
     }
 
     glBindVertexArray(0);
     glBindBuffer(GL_ARRAY_BUFFER, 0);
-    return m;
-}
 
-void uninstallMesh(const GPUMesh *mesh) {
+    return RESULT_OK;
+}
+void releaseGPUMesh(const GPUMesh *mesh) {
     glDeleteVertexArrays(1, &mesh->vao);
     if (mesh->vbo_pos) glDeleteBuffers(1, &mesh->vbo_pos);
     if (mesh->vbo_uv)  glDeleteBuffers(1, &mesh->vbo_uv);
-    if (mesh->vbo_col) glDeleteBuffers(1, &mesh->vbo_col);
+    if (mesh->vbo_color) glDeleteBuffers(1, &mesh->vbo_color);
     if (mesh->ebo)     glDeleteBuffers(1, &mesh->ebo);
 }
 
@@ -73,15 +81,4 @@ void drawMesh(const GPUMesh *mesh) {
     else
         glDrawArrays(mesh->mode, 0, mesh->vertex_count);
     glBindVertexArray(0);
-}
-
-
-
-void freeCPUMesh(CPUMesh *mesh) {
-    if (!mesh) return;
-    free(mesh->v);  mesh->v = NULL;
-    free(mesh->t);  mesh->t = NULL;
-    free(mesh->c);  mesh->c = NULL;
-    free(mesh->i);  mesh->i = NULL;
-    mesh->vc = mesh->tc = mesh->cc = mesh->ic = 0;
 }

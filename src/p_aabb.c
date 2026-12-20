@@ -15,14 +15,14 @@ AABB makeAABBFromMesh(CPUMesh *mesh) {
     box.min[0] = box.min[1] = box.min[2] =  FLT_MAX;
     box.max[0] = box.max[1] = box.max[2] = -FLT_MAX;
 
-    if (!mesh || !mesh->v || mesh->vc == 0) return box;
+    if (!mesh || !mesh->positions || mesh->vc == 0) return box;
 
     for (size_t i = 0; i < mesh->vc; ++i) {
-        const float *p = &mesh->v[i * mesh->vs];
+        const float *p = &mesh->positions[i * 3];
 
         float x = p[0];
         float y = p[1];
-        float z = (mesh->vs >= 3) ? p[2] : 0.f;
+        float z = p[2];
 
         if (x < box.min[0]) box.min[0] = x;
         if (y < box.min[1]) box.min[1] = y;

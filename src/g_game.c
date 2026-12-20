@@ -139,8 +139,11 @@ void initGame(Game *game) {
     setCursorCaptured(game, true);
 
     glfwGetFramebufferSize(game->window, &game->width, &game->height);
+
+    initResourceManager(&game->manager);
 }
 void endGame(Game *game) {
+    releaseResourceManager(&game->manager);
     if (game->window) glfwDestroyWindow(game->window);
     glfwTerminate();
 }
