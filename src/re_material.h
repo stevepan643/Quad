@@ -25,6 +25,7 @@ typedef struct {
     CPUTextureKey albedoMap;
     CPUTextureKey normalMap;
     CPUTextureKey roughnessMap;
+    CPUTextureKey specularMap;
 
     AlphaMode alphaMode;
     bool doubleSided;

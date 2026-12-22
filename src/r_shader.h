@@ -16,6 +16,7 @@
 #define TEX_UNIT_ALBEDO    0
 #define TEX_UNIT_NORMAL    1
 #define TEX_UNIT_ROUGHNESS 2
+#define TEX_UNIT_SPECULAR  3
 
 typedef struct {
     GLuint id; /* program */
@@ -23,6 +24,8 @@ typedef struct {
     GLuint u_model;
     GLuint u_view;
     GLuint u_projection;
+    GLuint u_cameraPos;
+    GLuint u_normalMatrix;
 
     GLint loc_baseColor;
     GLint loc_roughness;
@@ -31,12 +34,11 @@ typedef struct {
     GLint loc_albedoMap;
     GLint loc_normalMap;
     GLint loc_roughnessMap;
+    GLint loc_specularMap;
 } Shader;
 
 Shader newShader(const char *vertex, const char *fragment);
 void deleteShader(const Shader *shader);
-
-GLint getLoc(const Shader *shader, const char *name);
 
 void useShader(const Shader *shader);
 

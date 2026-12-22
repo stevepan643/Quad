@@ -16,6 +16,7 @@
 #include "re_texture.h"
 #include "re_material.h"
 #include "r_material.h"
+#include "r_shader.h"
 
 #include "uthash.h"
 
@@ -40,6 +41,7 @@ typedef struct { CPUTextureKey key; uint64_t index; UT_hash_handle hh; GPUTextur
 typedef struct { CPUMeshKey key;    uint64_t index; UT_hash_handle hh; } GPUMeshEntry;
 typedef struct { GPUTextureKey key; uint64_t index; UT_hash_handle hh; } GPUTextureEntry;
 typedef struct { MaterialKey key;   uint64_t index; UT_hash_handle hh; } MaterialEntry;
+typedef struct { ShaderKey key;     uint64_t index; UT_hash_handle hh; } ShaderEntry;
 
 /*
  * At present, CPU resources don't need to be frequently unloaded and reloaded,
@@ -66,13 +68,19 @@ typedef struct ResourceManager_ {
     size_t materialCount;
     size_t materialCapacity;
 
+    Shader *shader;
+    size_t shaderCount;
+    size_t shaderCapacity;
+
     GPUTextureKey defaultWhiteTexture;
+    GPUTextureKey defaultNormalTexture;
 
     CPUMeshEntry    *cpuMeshHash;
     CPUTextureEntry *cpuTextureHash;
     GPUMeshEntry    *gpuMeshHash;
     GPUTextureEntry *gpuTextureHash;
     MaterialEntry   *materialHash;
+    ShaderEntry     *shaderHash;
 } ResourceManager;
 
 Result initResourceManager(ResourceManager *manager);
@@ -83,6 +91,7 @@ const CPUTexture    *getCPUTexture  (const ResourceManager *manager, CPUTextureK
 const GPUMesh       *getGPUMesh     (const ResourceManager *manager, GPUMeshKey key);
 const GPUTexture    *getGPUTexture  (const ResourceManager *manager, GPUTextureKey key);
 const CPUMaterial   *getMaterial    (const ResourceManager *manager, MaterialKey key);
+const Shader        *getShader      (const ResourceManager *manager, ShaderKey key);
 
 /* Resolve a resource-layer material into a renderer-layer material view. */
 Result resolveGPUMaterial(const ResourceManager *manager, MaterialKey key,
@@ -95,5 +104,6 @@ Result addCPUTexture(ResourceManager *manager, const CPUTexture *texture, CPUTex
 Result bindGPUMesh(ResourceManager *manager, const GPUMesh *mesh, CPUMeshKey cpu, GPUMeshKey *key);
 Result bindGPUTexture(ResourceManager *manager, const GPUTexture *texture, CPUTextureKey cpu, GPUTextureKey *key);
 Result addMaterial(ResourceManager *manager, const CPUMaterial *material, MaterialKey *key);
+Result addShader(ResourceManager *manager, const Shader *shader, ShaderKey *key);
 
 #endif //QUAD_G_MANAGER_H

@@ -26,6 +26,8 @@ Shader newShader(const char *vertex, const char *fragment) {
     shader.u_model          = (GLuint) -1;
     shader.u_view           = (GLuint) -1;
     shader.u_projection     = (GLuint) -1;
+    shader.u_cameraPos      = (GLuint) -1;
+    shader.u_normalMatrix   = (GLuint) -1;
     shader.loc_baseColor    = -1;
     shader.loc_roughness    = -1;
     shader.loc_metallic     = -1;
@@ -33,6 +35,7 @@ Shader newShader(const char *vertex, const char *fragment) {
     shader.loc_albedoMap    = -1;
     shader.loc_normalMap    = -1;
     shader.loc_roughnessMap = -1;
+    shader.loc_specularMap  = -1;
 
     const unsigned int vertexShader = glCreateShader(GL_VERTEX_SHADER);
     glShaderSource(vertexShader, 1, (const char * const*)&vertexShaderSource, NULL);
@@ -45,6 +48,7 @@ Shader newShader(const char *vertex, const char *fragment) {
     if (!success)
     {
         glGetShaderInfoLog(vertexShader, 512, NULL, infoLog);
+        fprintf(stderr, "VERTEX: %s\n", infoLog);
         return shader;
     }
     // fragment shader
@@ -57,6 +61,7 @@ Shader newShader(const char *vertex, const char *fragment) {
     if (!success)
     {
         glGetShaderInfoLog(fragmentShader, 512, NULL, infoLog);
+        fprintf(stderr, "FRAGMENT: %s\n", infoLog);
         return shader;
     }
     // link shaders
@@ -68,6 +73,7 @@ Shader newShader(const char *vertex, const char *fragment) {
     glGetProgramiv(shaderProgram, GL_LINK_STATUS, &success);
     if (!success) {
         glGetProgramInfoLog(shaderProgram, 512, NULL, infoLog);
+        fprintf(stderr, "LINK: %s\n", infoLog);
         return shader;
     }
     glDeleteShader(vertexShader);
@@ -78,6 +84,8 @@ Shader newShader(const char *vertex, const char *fragment) {
     shader.u_model = glGetUniformLocation(shader.id, "u_model");
     shader.u_view = glGetUniformLocation(shader.id, "u_view");
     shader.u_projection = glGetUniformLocation(shader.id, "u_projection");
+    shader.u_cameraPos = glGetUniformLocation(shader.id, "u_cameraPos");
+    shader.u_normalMatrix = glGetUniformLocation(shader.id, "u_normalMatrix");
 
     shader.loc_baseColor    = glGetUniformLocation(shader.id, "u_baseColor");
     shader.loc_roughness    = glGetUniformLocation(shader.id, "u_roughness");
@@ -86,20 +94,18 @@ Shader newShader(const char *vertex, const char *fragment) {
     shader.loc_albedoMap    = glGetUniformLocation(shader.id, "u_albedoMap");
     shader.loc_normalMap    = glGetUniformLocation(shader.id, "u_normalMap");
     shader.loc_roughnessMap = glGetUniformLocation(shader.id, "u_roughnessMap");
+    shader.loc_specularMap  = glGetUniformLocation(shader.id, "u_specularMap");
 
     useShader(&shader);
     glUniform1i(shader.loc_albedoMap,    TEX_UNIT_ALBEDO);
     glUniform1i(shader.loc_normalMap,    TEX_UNIT_NORMAL);
     glUniform1i(shader.loc_roughnessMap, TEX_UNIT_ROUGHNESS);
+    glUniform1i(shader.loc_specularMap,  TEX_UNIT_SPECULAR);
 
     return shader;
 }
 void deleteShader(const Shader *shader) {
     glDeleteProgram(shader->id);
-}
-
-GLint getLoc(const Shader *shader, const char *name) {
-    return glGetUniformLocation(shader->id, name);
 }
 
 static GLuint k_program = 0;

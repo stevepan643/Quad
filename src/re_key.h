@@ -19,11 +19,13 @@ typedef struct { uint64_t key; } CPUTextureKey;
 typedef struct { uint64_t key; } GPUMeshKey;
 typedef struct { uint64_t key; } GPUTextureKey;
 typedef struct { uint64_t key; } MaterialKey;
+typedef struct { uint64_t key; } ShaderKey;
 
 #define CPUMeshKeyNone      ((CPUMeshKey) {0})
 #define CPUTextureKeyNone   ((CPUTextureKey) {0})
 #define GPUMeshKeyNone      ((GPUMeshKey) {0})
 #define GPUTextureKeyNone   ((GPUTextureKey) {0})
 #define MaterialKeyNone     ((MaterialKey) {0})
+#define ShaderKeyNone       ((ShaderKey) {0})
 
 #endif //QUAD_G_KEY_H

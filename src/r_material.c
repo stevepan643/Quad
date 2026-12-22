@@ -28,4 +28,7 @@ void useMaterial(const Shader *shader, const GPUMaterial *m) {
 
     glActiveTexture(GL_TEXTURE0 + TEX_UNIT_ROUGHNESS);
     glBindTexture(GL_TEXTURE_2D, m->roughnessMap->id);
+
+    glActiveTexture(GL_TEXTURE0 + TEX_UNIT_SPECULAR);
+    glBindTexture(GL_TEXTURE_2D, m->specularMap->id);
 }

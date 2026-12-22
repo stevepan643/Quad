@@ -194,12 +194,14 @@ Result initResourceManager(ResourceManager *manager) {
     manager->gpuMeshCapacity = INITIAL_CAPACITY;
     manager->gpuTextureCapacity = INITIAL_CAPACITY;
     manager->materialCapacity = INITIAL_CAPACITY;
+    manager->shaderCapacity = INITIAL_CAPACITY;
 
     manager->cpuMesh = (CPUMesh *)calloc(manager->cpuMeshCapacity, sizeof(*manager->cpuMesh));
     manager->cpuTexture = (CPUTexture *)calloc(manager->cpuTextureCapacity, sizeof(*manager->cpuTexture));
     manager->gpuMesh = (GPUMesh *)calloc(manager->gpuMeshCapacity, sizeof(*manager->gpuMesh));
     manager->gpuTexture = (GPUTexture *)calloc(manager->gpuTextureCapacity, sizeof(*manager->gpuTexture));
     manager->material = (CPUMaterial *)calloc(manager->materialCapacity, sizeof(*manager->material));
+    manager->shader = (Shader *)calloc(manager->shaderCapacity, sizeof(*manager->shader));
 
     if (manager->cpuMesh == NULL || manager->cpuTexture == NULL ||
         manager->gpuMesh == NULL || manager->gpuTexture == NULL ||
@@ -209,6 +211,7 @@ Result initResourceManager(ResourceManager *manager) {
         free(manager->gpuMesh);
         free(manager->gpuTexture);
         free(manager->material);
+        free(manager->shader);
         memset(manager, 0, sizeof(*manager));
         return RESULT_ERR_MEM_ALLOC;
     }
@@ -232,6 +235,9 @@ void releaseResourceManager(ResourceManager *manager) {
     }
     for (size_t i = 0; i < manager->gpuTextureCount; i++) {
         releaseGPUTexture(&manager->gpuTexture[i]);
+    }
+    for (size_t i = 0; i < manager->shaderCount; i++) {
+        deleteShader(&manager->shader[i]);
     }
     /* Material currently contains only values and keys. */
 
@@ -265,11 +271,18 @@ void releaseResourceManager(ResourceManager *manager) {
         free(materialEntry);
     }
 
+    ShaderEntry *shaderEntry, *shaderTmp;
+    HASH_ITER(hh, manager->shaderHash, shaderEntry, shaderTmp) {
+        HASH_DEL(manager->shaderHash, shaderEntry);
+        free(shaderEntry);
+    }
+
     free(manager->cpuMesh);
     free(manager->cpuTexture);
     free(manager->gpuMesh);
     free(manager->gpuTexture);
     free(manager->material);
+    free(manager->shader);
 
     memset(manager, 0, sizeof(*manager));
 }
@@ -331,6 +344,16 @@ const CPUMaterial *getMaterial(const ResourceManager *manager, MaterialKey key) 
     if (entry == NULL || entry->index >= manager->materialCount) return NULL;
 
     return &manager->material[entry->index];
+}
+
+const Shader *getShader(const ResourceManager *manager, const ShaderKey key) {
+    if (manager == NULL || key.key == 0) return NULL;
+
+    ShaderEntry *entry = NULL;
+    HASH_FIND(hh, manager->shaderHash, &key, sizeof(key), entry);
+    if (entry == NULL || entry->index >= manager->shaderCount) return NULL;
+
+    return &manager->shader[entry->index];
 }
 
 /* ---------- Add CPU resources ---------- */
@@ -500,6 +523,38 @@ Result bindGPUTexture(ResourceManager *manager, const GPUTexture *texture,
     return RESULT_OK;
 }
 
+Result addShader(ResourceManager *manager, const Shader *shader, ShaderKey *key) {
+    if (manager == NULL || shader == NULL || key == NULL)
+        return RESULT_ERR_NULL_POINTER;
+
+    *key = ShaderKeyNone;
+
+    if (shader->id == 0) return RESULT_ERR_INVALID_ARG;
+
+    Result r;
+    if (manager->shaderCount >= manager->shaderCapacity) {
+        r = growArray((void **)&manager->shader,
+                      &manager->shaderCapacity,
+                      sizeof(*manager->shader));
+        if (r != RESULT_OK) return r;
+    }
+
+    ShaderEntry *entry = (ShaderEntry *)calloc(1, sizeof(*entry));
+    if (entry == NULL) return RESULT_ERR_MEM_ALLOC;
+
+    uint64_t k = newKey();
+    entry->key.key = k;
+    entry->index = (uint64_t)manager->shaderCount;
+
+    manager->shader[manager->shaderCount] = *shader;
+    manager->shaderCount++;
+
+    HASH_ADD(hh, manager->shaderHash, key, sizeof(entry->key), entry);
+
+    key->key = k;
+    return RESULT_OK;
+}
+
 /* ---------- Materials ---------- */
 
 Result addMaterial(ResourceManager *manager, const CPUMaterial *material, MaterialKey *key) {
@@ -581,6 +636,10 @@ Result resolveGPUMaterial(const ResourceManager *manager, MaterialKey key,
     r = resolveCPUTexture(manager, material->roughnessMap, &texture);
     if (r != RESULT_OK) return r;
     out->roughnessMap = texture ? texture : fallback;
+
+    r = resolveCPUTexture(manager, material->specularMap, &texture);
+    if (r != RESULT_OK) return r;
+    out->specularMap = texture ? texture : fallback;
 
     out->alphaMode = material->alphaMode;
     out->doubleSided = material->doubleSided;

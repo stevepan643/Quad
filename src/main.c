@@ -20,7 +20,7 @@ LevelBlock k_levelBlocks[] = {
     { { 0.000f, 0.149f, -9.042f }, { 2.984f, 0.176f, 1.000f } },  // Cube.002
     { { 0.000f, 2.183f, -21.059f }, { 2.984f, 0.176f, 1.000f } },  // Cube.003
     { { 0.000f, 1.198f, -15.000f }, { 2.984f, 0.176f, 1.000f } },  // Cube.004
-    { { -2.544f, 2.183f, -28.458f }, { -0.094f, -0.176f, -2.455f } },  // Cube.005
+    { { -2.544f, 2.183f, -28.458f }, { 0.094f, 0.176f, 2.455f } },  // Cube.005
     { { 0.000f, 2.183f, -35.137f }, { 2.984f, 0.176f, 0.296f } },  // Cube.006
     { { 0.000f, 2.183f, -41.023f }, { 2.984f, 0.176f, 1.000f } },  // Cube.007
     { { -2.373f, 2.183f, -46.985f }, { 1.062f, 0.176f, 1.000f } },  // Cube.008
@@ -49,13 +49,24 @@ typedef struct {
 } SceneObject;
 
 typedef struct {
+    mat4 view;
+    mat4 projection;
+    vec3 cameraPos;
+} FrameUniforms;
+
+static vec3 k_lightPosition = { 0.0f, 30.0f, -44.171f };
+
+typedef struct {
     Player player;
-    Shader shader;
+    ShaderKey shader;
+    ShaderKey sightShader;
+    ShaderKey lightShader;
 
     SceneObject *objects;
     size_t objectCount;
 
     SceneObject sight;
+    SceneObject light;
     AABB cubeBounds;
 
     vec3 respawnPosition;
@@ -226,13 +237,39 @@ static void makeSightMesh(CPUMesh *m) {
 }
 
 static void initScene(Scene *scene, ResourceManager *rm) {
-    scene->shader = newShader("resources/shaders/shader.vert",
+    Shader shader = newShader("resources/shaders/shader.vert",
                               "resources/shaders/shader.frag");
+    Shader sightShader = newShader("resources/shaders/sight.vert",
+                                   "resources/shaders/sight.frag");
+    ShaderKey shaderKey = ShaderKeyNone;
+    if (addShader(rm, &shader, &shaderKey) != RESULT_OK) {
+        deleteShader(&shader);
+        printf("Failed to load shader");
+        return;
+    }
+    scene->shader = shaderKey;
+    if (addShader(rm, &sightShader, &shaderKey) != RESULT_OK) {
+        deleteShader(&sightShader);
+        printf("Failed to load sight shader");
+        return;
+    }
+    scene->sightShader = shaderKey;
+
+    Shader lightShader = newShader("resources/shaders/light.vert",
+                                   "resources/shaders/light.frag");
+    ShaderKey lightShaderKey = ShaderKeyNone;
+    if (addShader(rm, &lightShader, &lightShaderKey) != RESULT_OK) {
+        deleteShader(&lightShader);
+        printf("Failed to load light shader");
+        return;
+    }
+    scene->lightShader = lightShaderKey;
 
     /* ---------- Textures ---------- */
 
     CPUTextureKey planeKey = CPUTextureKeyNone;
     CPUTextureKey cubeTexKey = CPUTextureKeyNone;
+    CPUTextureKey cubeSpecKey = CPUTextureKeyNone;
     CPUTextureKey sightTexKey = CPUTextureKeyNone;
 
     if (prepareTexture(rm, "resources/textures/plane3.jpg",
@@ -245,7 +282,7 @@ static void initScene(Scene *scene, ResourceManager *rm) {
                        }, &planeKey) != RESULT_OK)
         printf("Failed to load plane3.jpg");
 
-    if (prepareTexture(rm, "resources/textures/box.jpg",
+    if (prepareTexture(rm, "resources/textures/container2.png",
                        (TextureOptions){
                            .minFilter = GL_LINEAR_MIPMAP_LINEAR,
                            .magFilter = GL_LINEAR,
@@ -253,7 +290,17 @@ static void initScene(Scene *scene, ResourceManager *rm) {
                            .wrapT     = GL_REPEAT,
                            .generateMipmap = true
                        }, &cubeTexKey) != RESULT_OK)
-        printf("Failed to load box.jpg");
+        printf("Failed to load container2.png");
+
+    if (prepareTexture(rm, "resources/textures/container2_specular.png",
+                       (TextureOptions){
+                           .minFilter = GL_LINEAR_MIPMAP_LINEAR,
+                           .magFilter = GL_LINEAR,
+                           .wrapS     = GL_REPEAT,
+                           .wrapT     = GL_REPEAT,
+                           .generateMipmap = true
+                       }, &cubeSpecKey) != RESULT_OK)
+        printf("Failed to load container2_specular.png");
 
     if (prepareTexture(rm, "resources/textures/sight.png",
                        (TextureOptions){
@@ -275,15 +322,27 @@ static void initScene(Scene *scene, ResourceManager *rm) {
 
     CPUMaterial cubeMat = newCPUMaterial();
     cubeMat.albedoMap = cubeTexKey;
+    cubeMat.specularMap = cubeSpecKey;
     MaterialKey cubeMatKey = MaterialKeyNone;
     if (addMaterial(rm, &cubeMat, &cubeMatKey) != RESULT_OK)
         printf("Failed to add cube material");
 
     CPUMaterial sightMat = newCPUMaterial();
     sightMat.albedoMap = sightTexKey;
+    sightMat.baseColor[0] = 1.0f;
+    sightMat.baseColor[1] = 1.0f;
+    sightMat.baseColor[2] = 0.3f;
     MaterialKey sightMatKey = MaterialKeyNone;
     if (addMaterial(rm, &sightMat, &sightMatKey) != RESULT_OK)
         printf("Failed to add sight material");
+
+    CPUMaterial lightMat = newCPUMaterial();
+    lightMat.baseColor[0] = 1.0f;
+    lightMat.baseColor[1] = 1.0f;
+    lightMat.baseColor[2] = 1.0f;
+    MaterialKey lightMatKey = MaterialKeyNone;
+    if (addMaterial(rm, &lightMat, &lightMatKey) != RESULT_OK)
+        printf("Failed to add light material");
 
     /* ---------- Meshes ---------- */
 
@@ -307,6 +366,15 @@ static void initScene(Scene *scene, ResourceManager *rm) {
     }
 
     scene->cubeBounds = cubeBounds;
+
+    /* ---------- Visible light source (unlit white cube) ---------- */
+
+    scene->light.mesh     = cubeMeshKey;
+    scene->light.material = lightMatKey;
+
+    glm_mat4_identity(scene->light.model);
+    glm_translate(scene->light.model, k_lightPosition);
+    glm_scale(scene->light.model, (vec3){ 0.8f, 0.8f, 0.8f });
 
     /* ---------- Scene objects: only MeshKey / MaterialKey + transform ---------- */
 
@@ -354,32 +422,57 @@ static void initScene(Scene *scene, ResourceManager *rm) {
 }
 
 static void freeScene(const Scene *scene) {
-    deleteShader(&scene->shader);
     free(scene->objects);
 }
 
-static void drawSceneObject(Game *game, Scene *scene, const SceneObject *object) {
+static void drawSceneObject(Game *game,
+                            ShaderKey shaderKey,
+                            const SceneObject *object,
+                            const FrameUniforms *uniforms) {
     if (object->mesh.key == 0 || object->material.key == 0) return;
 
     const GPUMesh *mesh = getGPUMesh(&game->manager, object->mesh);
     if (mesh == NULL) return;
 
+    const Shader *shader = getShader(&game->manager, shaderKey);
+    if (shader == NULL) return;
+
     GPUMaterial material;
-    if (resolveGPUMaterial(&game->manager, object->material, &material) != RESULT_OK) {
-        fprintf(stderr, "Failed to resolve GPU material\n");
+    if (resolveGPUMaterial(&game->manager, object->material, &material) != RESULT_OK)
         return;
+
+    useShader(shader);
+    glUniformMatrix4fv(shader->u_view, 1, GL_FALSE, &uniforms->view[0][0]);
+    glUniformMatrix4fv(shader->u_projection, 1, GL_FALSE, &uniforms->projection[0][0]);
+    glUniformMatrix4fv(shader->u_model, 1, GL_FALSE, &object->model[0][0]);
+
+    if (shader->u_cameraPos != -1)
+        glUniform3fv(shader->u_cameraPos, 1, uniforms->cameraPos);
+
+    GLint lightPosLoc = glGetUniformLocation(shader->id, "u_lightPos");
+    if (lightPosLoc != -1)
+        glUniform3fv(lightPosLoc, 1, k_lightPosition);
+
+    if (shader->u_normalMatrix != (GLuint)-1) {
+        mat3 upper, normalMatrix;
+        for (int c = 0; c < 3; c++)
+            for (int r = 0; r < 3; r++)
+                upper[c][r] = object->model[c][r];
+
+        glm_mat3_inv(upper, normalMatrix);
+        glm_mat3_transpose(normalMatrix);
+
+        glUniformMatrix3fv(shader->u_normalMatrix, 1, GL_FALSE, &normalMatrix[0][0]);
     }
 
-    useShader(&scene->shader);
-    useMaterial(&scene->shader, &material);
-    glUniformMatrix4fv(scene->shader.u_model, 1, GL_FALSE, &object->model[0][0]);
+    useMaterial(shader, &material);
     drawMesh(mesh);
 }
 
 static void drawSight(Game *game, Scene *scene, const float width, const float height) {
-    mat4 view, projection;
-    glm_mat4_identity(view);
-    glm_ortho(0.f, width, height, 0.f, -1.f, 1.f, projection);
+    FrameUniforms frame;
+    glm_mat4_identity(frame.view);
+    glm_ortho(0.f, width, height, 0.f, -1.f, 1.f, frame.projection);
 
     glm_mat4_identity(scene->sight.model);
     glm_translate(scene->sight.model,
@@ -387,16 +480,12 @@ static void drawSight(Game *game, Scene *scene, const float width, const float h
     glm_scale(scene->sight.model,
               (vec3){ 32.f, 32.f, 1.f });
 
-    useShader(&scene->shader);
-    glUniformMatrix4fv(scene->shader.u_view, 1, GL_FALSE, &view[0][0]);
-    glUniformMatrix4fv(scene->shader.u_projection, 1, GL_FALSE, &projection[0][0]);
-
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
     glDisable(GL_DEPTH_TEST);
     glDepthMask(GL_FALSE);
 
-    drawSceneObject(game, scene, &scene->sight);
+    drawSceneObject(game, scene->sightShader, &scene->sight, &frame);
 
     glDepthMask(GL_TRUE);
     glEnable(GL_DEPTH_TEST);
@@ -485,12 +574,15 @@ static void inLoop(Game *game, float dt, float time, InputState in, void *user) 
     getViewMatrix(&game->camera, &view);
     getProjectionMatrix(&game->camera, &proj);
 
-    useShader(&scene->shader);
-    glUniformMatrix4fv(scene->shader.u_view, 1, GL_FALSE, &view[0][0]);
-    glUniformMatrix4fv(scene->shader.u_projection, 1, GL_FALSE, &proj[0][0]);
+    FrameUniforms frame;
+    getViewMatrix(&game->camera, &frame.view);
+    getProjectionMatrix(&game->camera, &frame.projection);
+    glm_vec3_copy(game->camera.position, frame.cameraPos);
+
     for (size_t i = 0; i < scene->objectCount; i++) {
-        drawSceneObject(game, scene, &scene->objects[i]);
+        drawSceneObject(game, scene->shader, &scene->objects[i], &frame);
     }
+    drawSceneObject(game, scene->lightShader, &scene->light, &frame);
     drawSight(game, scene, (float) game->width, (float) game->height);
 }
 

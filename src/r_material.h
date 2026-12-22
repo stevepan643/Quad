@@ -26,6 +26,7 @@ typedef struct {
     const GPUTexture *albedoMap;
     const GPUTexture *normalMap;
     const GPUTexture *roughnessMap;
+    const GPUTexture *specularMap;
 
     AlphaMode alphaMode;
     bool doubleSided;

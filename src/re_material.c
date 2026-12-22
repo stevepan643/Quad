@@ -19,6 +19,7 @@ CPUMaterial newCPUMaterial(void) {
         .albedoMap = CPUTextureKeyNone,
         .normalMap = CPUTextureKeyNone,
         .roughnessMap = CPUTextureKeyNone,
+        .specularMap = CPUTextureKeyNone,
         .alphaMode = ALPHA_MODE_OPAQUE,
         .doubleSided = false,
     };
