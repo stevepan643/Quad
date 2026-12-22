@@ -16,9 +16,9 @@ CPUMaterial newCPUMaterial(void) {
         .roughness = 1.0f,
         .metallic = 0.0f,
         .alpha = 1.0f,
-        .albedoMap = GPUTextureKeyNone,
-        .normalMap = GPUTextureKeyNone,
-        .roughnessMap = GPUTextureKeyNone,
+        .albedoMap = CPUTextureKeyNone,
+        .normalMap = CPUTextureKeyNone,
+        .roughnessMap = CPUTextureKeyNone,
         .alphaMode = ALPHA_MODE_OPAQUE,
         .doubleSided = false,
     };

@@ -145,6 +145,45 @@ static Result copyCPUTexture(const CPUTexture *src, CPUTexture *dst) {
 
 /* ---------- Lifecycle ---------- */
 
+Result initDefaultResources(ResourceManager *manager) {
+    if (manager == NULL) return RESULT_ERR_NULL_POINTER;
+
+    uint8_t px[4] = {255, 255, 255, 255};
+    CPUTexture cpu = {
+        .data = px,
+        .w = 1,
+        .h = 1,
+        .channels = 4
+    };
+
+    CPUTextureKey cpuKey = CPUTextureKeyNone;
+    Result r = addCPUTexture(manager, &cpu, &cpuKey);
+    if (r != RESULT_OK) return r;
+
+    const CPUTexture *owned = getCPUTexture(manager, cpuKey);
+    if (owned == NULL) return RESULT_ERR_INVALID_ARG;
+
+    GPUTexture gpu = {0};
+    r = loadGPUTexture(owned, &gpu, (TextureOptions){
+        .minFilter = GL_NEAREST,
+        .magFilter = GL_NEAREST,
+        .wrapS = GL_CLAMP_TO_EDGE,
+        .wrapT = GL_CLAMP_TO_EDGE,
+        .generateMipmap = false
+    });
+    if (r != RESULT_OK) return r;
+
+    GPUTextureKey gpuKey = GPUTextureKeyNone;
+    r = bindGPUTexture(manager, &gpu, cpuKey, &gpuKey);
+    if (r != RESULT_OK) {
+        releaseGPUTexture(&gpu);
+        return r;
+    }
+
+    manager->defaultWhiteTexture = gpuKey;
+    return RESULT_OK;
+}
+
 Result initResourceManager(ResourceManager *manager) {
     if (manager == NULL) return RESULT_ERR_NULL_POINTER;
 
@@ -173,6 +212,8 @@ Result initResourceManager(ResourceManager *manager) {
         memset(manager, 0, sizeof(*manager));
         return RESULT_ERR_MEM_ALLOC;
     }
+
+    initDefaultResources(manager);
 
     return RESULT_OK;
 }
@@ -448,6 +489,8 @@ Result bindGPUTexture(ResourceManager *manager, const GPUTexture *texture,
     entry->key.key = k;
     entry->index = (uint64_t)manager->gpuTextureCount;
 
+    cpuEntry->defaultGPUKey.key = k;
+
     manager->gpuTexture[manager->gpuTextureCount] = *texture;
     manager->gpuTextureCount++;
 
@@ -488,6 +531,26 @@ Result addMaterial(ResourceManager *manager, const CPUMaterial *material, Materi
     return RESULT_OK;
 }
 
+Result resolveCPUTexture(const ResourceManager *manager, CPUTextureKey key,
+                         const GPUTexture **out) {
+    if (manager == NULL || out == NULL) return RESULT_ERR_NULL_POINTER;
+
+    *out = NULL;
+
+    if (key.key == 0) return RESULT_OK;
+
+    CPUTextureEntry *entry = NULL;
+    HASH_FIND(hh, manager->cpuTextureHash, &key, sizeof(key), entry);
+    if (entry == NULL || entry->defaultGPUKey.key == 0)
+        return RESULT_ERR_INVALID_ARG;
+
+    const GPUTexture *gpu = getGPUTexture(manager, entry->defaultGPUKey);
+    if (gpu == NULL) return RESULT_ERR_INVALID_ARG;
+
+    *out = gpu;
+    return RESULT_OK;
+}
+
 Result resolveGPUMaterial(const ResourceManager *manager, MaterialKey key,
                           GPUMaterial *out) {
     if (manager == NULL || out == NULL) return RESULT_ERR_NULL_POINTER;
@@ -500,9 +563,25 @@ Result resolveGPUMaterial(const ResourceManager *manager, MaterialKey key,
     out->roughness = material->roughness;
     out->metallic = material->metallic;
     out->alpha = material->alpha;
-    out->albedoMap = getGPUTexture(manager, material->albedoMap);
-    out->normalMap = getGPUTexture(manager, material->normalMap);
-    out->roughnessMap = getGPUTexture(manager, material->roughnessMap);
+
+    const GPUTexture *fallback =
+        getGPUTexture(manager, manager->defaultWhiteTexture);
+    if (fallback == NULL) return RESULT_ERR_INVALID_ARG;
+
+    const GPUTexture *texture;
+    Result r = resolveCPUTexture(manager, material->albedoMap, &texture);
+    if (r != RESULT_OK) return r;
+    out->albedoMap = texture ? texture : fallback;
+
+    /* TODO: use (128,128,255) instead */
+    r = resolveCPUTexture(manager, material->normalMap, &texture);
+    if (r != RESULT_OK) return r;
+    out->normalMap = texture ? texture : fallback;
+
+    r = resolveCPUTexture(manager, material->roughnessMap, &texture);
+    if (r != RESULT_OK) return r;
+    out->roughnessMap = texture ? texture : fallback;
+
     out->alphaMode = material->alphaMode;
     out->doubleSided = material->doubleSided;
     return RESULT_OK;

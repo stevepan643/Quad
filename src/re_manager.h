@@ -32,9 +32,11 @@
  * Entity      N : 1    Entity (Only 1 parent)
  */
 
+
+/* TODO: Implement find 1 cpu texture to multiple gpu texture */
 /* Resource Entry */
 typedef struct { CPUMeshKey key;    uint64_t index; UT_hash_handle hh; } CPUMeshEntry;
-typedef struct { CPUTextureKey key; uint64_t index; UT_hash_handle hh; } CPUTextureEntry;
+typedef struct { CPUTextureKey key; uint64_t index; UT_hash_handle hh; GPUTextureKey defaultGPUKey; } CPUTextureEntry;
 typedef struct { CPUMeshKey key;    uint64_t index; UT_hash_handle hh; } GPUMeshEntry;
 typedef struct { GPUTextureKey key; uint64_t index; UT_hash_handle hh; } GPUTextureEntry;
 typedef struct { MaterialKey key;   uint64_t index; UT_hash_handle hh; } MaterialEntry;
@@ -64,6 +66,8 @@ typedef struct ResourceManager_ {
     size_t materialCount;
     size_t materialCapacity;
 
+    GPUTextureKey defaultWhiteTexture;
+
     CPUMeshEntry    *cpuMeshHash;
     CPUTextureEntry *cpuTextureHash;
     GPUMeshEntry    *gpuMeshHash;
@@ -83,6 +87,8 @@ const CPUMaterial   *getMaterial    (const ResourceManager *manager, MaterialKey
 /* Resolve a resource-layer material into a renderer-layer material view. */
 Result resolveGPUMaterial(const ResourceManager *manager, MaterialKey key,
                           GPUMaterial *out);
+Result resolveCPUTexture(const ResourceManager *manager, CPUTextureKey key,
+                         const GPUTexture **out);
 
 Result addCPUMesh(ResourceManager *manager, const CPUMesh *mesh, CPUMeshKey *key);
 Result addCPUTexture(ResourceManager *manager, const CPUTexture *texture, CPUTextureKey *key);

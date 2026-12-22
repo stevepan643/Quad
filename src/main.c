@@ -63,7 +63,8 @@ typedef struct {
 } Scene;
 
 static Result prepareTexture(ResourceManager *rm, const char *path,
-                             TextureOptions options, GPUTextureKey *outKey) {
+                             TextureOptions options,
+                             CPUTextureKey *outKey) {
     CPUTexture cpu = {0};
     Result r = loadCPUTexture(path, &cpu);
     if (r != RESULT_OK) return r;
@@ -98,7 +99,7 @@ static Result prepareTexture(ResourceManager *rm, const char *path,
 
     releaseCPUTexture(&cpu);
 
-    *outKey = gpuTextureKey;
+    *outKey = cpuTextureKey;
     return RESULT_OK;
 }
 static Result prepareMesh(ResourceManager *rm, CPUMesh *cpu,
@@ -230,9 +231,9 @@ static void initScene(Scene *scene, ResourceManager *rm) {
 
     /* ---------- Textures ---------- */
 
-    GPUTextureKey planeKey = GPUTextureKeyNone;
-    GPUTextureKey cubeTexKey = GPUTextureKeyNone;
-    GPUTextureKey sightTexKey = GPUTextureKeyNone;
+    CPUTextureKey planeKey = CPUTextureKeyNone;
+    CPUTextureKey cubeTexKey = CPUTextureKeyNone;
+    CPUTextureKey sightTexKey = CPUTextureKeyNone;
 
     if (prepareTexture(rm, "resources/textures/plane3.jpg",
                        (TextureOptions){
@@ -364,8 +365,10 @@ static void drawSceneObject(Game *game, Scene *scene, const SceneObject *object)
     if (mesh == NULL) return;
 
     GPUMaterial material;
-    if (resolveGPUMaterial(&game->manager, object->material, &material) != RESULT_OK)
+    if (resolveGPUMaterial(&game->manager, object->material, &material) != RESULT_OK) {
+        fprintf(stderr, "Failed to resolve GPU material\n");
         return;
+    }
 
     useShader(&scene->shader);
     useMaterial(&scene->shader, &material);

@@ -11,6 +11,7 @@
 #ifndef QUAD_RE_MESH_H
 #define QUAD_RE_MESH_H
 #include <stdint.h>
+#include <stddef.h>
 
 #include "g_error.h"
 #include "r_mesh.h"

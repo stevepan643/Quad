@@ -10,19 +10,6 @@
 
 #include "r_material.h"
 
-/* TODO: Use Resource Manager to manage it */
-static GLuint g_whiteTex = 0;
-GLuint getWhiteTexture(void) {
-    if (g_whiteTex) return g_whiteTex;
-    unsigned char px[4] = {255, 255, 255, 255};
-    glGenTextures(1, &g_whiteTex);
-    glBindTexture(GL_TEXTURE_2D, g_whiteTex);
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 1, 1, 0, GL_RGBA, GL_UNSIGNED_BYTE, px);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    return g_whiteTex;
-}
-
 void useMaterial(const Shader *shader, const GPUMaterial *m) {
     if (shader->loc_baseColor != -1)
         glUniform3fv(shader->loc_baseColor, 1, m->baseColor);
@@ -33,11 +20,12 @@ void useMaterial(const Shader *shader, const GPUMaterial *m) {
     if (shader->loc_alpha != -1)
         glUniform1f(shader->loc_alpha, m->alpha);
 
-    const GLuint white = getWhiteTexture();
     glActiveTexture(GL_TEXTURE0 + TEX_UNIT_ALBEDO);
-    glBindTexture(GL_TEXTURE_2D, m->albedoMap ? m->albedoMap->id : white);
+    glBindTexture(GL_TEXTURE_2D, m->albedoMap->id);
+
     glActiveTexture(GL_TEXTURE0 + TEX_UNIT_NORMAL);
-    glBindTexture(GL_TEXTURE_2D, m->normalMap ? m->normalMap->id : white);
+    glBindTexture(GL_TEXTURE_2D, m->normalMap->id);
+
     glActiveTexture(GL_TEXTURE0 + TEX_UNIT_ROUGHNESS);
-    glBindTexture(GL_TEXTURE_2D, m->roughnessMap ? m->roughnessMap->id : white);
+    glBindTexture(GL_TEXTURE_2D, m->roughnessMap->id);
 }

@@ -22,10 +22,9 @@ typedef struct {
     float metallic;
     float alpha;
 
-    /* TODO: Use CPU Key instead */
-    GPUTextureKey albedoMap;
-    GPUTextureKey normalMap;
-    GPUTextureKey roughnessMap;
+    CPUTextureKey albedoMap;
+    CPUTextureKey normalMap;
+    CPUTextureKey roughnessMap;
 
     AlphaMode alphaMode;
     bool doubleSided;
