@@ -11,6 +11,7 @@ add_subdirectory(vendor/miniaudio)
 add_subdirectory(vendor/uthash)
 add_subdirectory(vendor/cgltf)
 add_subdirectory(vendor/stb)
+add_subdirectory(vendor/joltc)
 
 include_directories(Quad src)
 
@@ -37,4 +38,4 @@ add_executable(Quad
         src/physics/p_aabb.c
 )
 
-target_link_libraries(Quad PUBLIC glfw glad cglm tinyobjloader_c miniaudio uthash cgltf stb)
+target_link_libraries(Quad PUBLIC glfw glad cglm tinyobjloader_c miniaudio uthash cgltf stb joltc)

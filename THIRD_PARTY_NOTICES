@@ -37,3 +37,13 @@ uthash:
     Version:
     License:    BSD-1-Clause
     Path:       vendor/uthash
+
+joltc:
+    Version:    add2fad Hash
+    License:    MIT
+    Path:       vendor/joltc
+
+JoltPhysics:
+    Version:    5.7.0
+    License:    MIT
+    Path:       vendor/JoltPhysics
