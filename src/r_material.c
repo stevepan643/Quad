@@ -10,17 +10,7 @@
 
 #include "r_material.h"
 
-Material newMaterial(void) {
-    Material m = {
-        .baseColor = {.5f, .5f, .5f},
-        .roughness = 1.f,
-        .metallic  = 0.f,
-        .alpha     = 1.f,
-        .albedoMap = 0, .normalMap = 0, .roughnessMap = 0,
-    };
-    return m;
-}
-
+/* TODO: Use Resource Manager to manage it */
 static GLuint g_whiteTex = 0;
 GLuint getWhiteTexture(void) {
     if (g_whiteTex) return g_whiteTex;
@@ -33,7 +23,7 @@ GLuint getWhiteTexture(void) {
     return g_whiteTex;
 }
 
-void useMaterial(const Shader *shader, const Material *m) {
+void useMaterial(const Shader *shader, const GPUMaterial *m) {
     if (shader->loc_baseColor != -1)
         glUniform3fv(shader->loc_baseColor, 1, m->baseColor);
     if (shader->loc_roughness != -1)

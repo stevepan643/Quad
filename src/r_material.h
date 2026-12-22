@@ -11,10 +11,11 @@
 #ifndef QUAD_R_MATERIAL_H
 #define QUAD_R_MATERIAL_H
 
+#include <stdbool.h>
+
 #include "r_shader.h"
 #include "r_texture.h"
-
-#include "cglm/cglm.h"
+#include "material_types.h"
 
 typedef struct {
     float baseColor[3];
@@ -25,10 +26,11 @@ typedef struct {
     const GPUTexture *albedoMap;
     const GPUTexture *normalMap;
     const GPUTexture *roughnessMap;
-} Material;
 
-Material newMaterial(void);
+    AlphaMode alphaMode;
+    bool doubleSided;
+} GPUMaterial;
 
-void useMaterial(const Shader *shader, const Material *m);
+void useMaterial(const Shader *shader, const GPUMaterial *m);
 
 #endif //QUAD_R_MATERIAL_H

@@ -1,17 +1,11 @@
+#include "g_game.h"
 #include "r_mesh.h"
 #include "r_shader.h"
-
-#include <glad/glad.h>
-#include <cglm/cglm.h>
-
-#include <stdlib.h>
-#include <math.h>
-#include <stdbool.h>
-#include <string.h>
-
-#include "g_game.h"
 #include "r_material.h"
-#include "r_object.h"
+#include "re_manager.h"
+#include "re_mesh.h"
+#include "re_texture.h"
+#include "re_material.h"
 #include "u_obj.h"
 #include "g_player.h"
 
@@ -49,66 +43,100 @@ LevelBlock k_levelBlocks[] = {
 static const size_t k_checkpoints[] = { 16 };
 
 typedef struct {
+    GPUMeshKey mesh;
+    MaterialKey material;
+    mat4 model;
+} SceneObject;
+
+typedef struct {
     Player player;
     Shader shader;
-    MeshAsset cube;
-    Object *objects;
-    size_t objectCount;
-    vec3 respawnPosition;
-    int   checkpointIndex;
 
-    MeshAsset sightMesh;
-    Object sight;
+    SceneObject *objects;
+    size_t objectCount;
+
+    SceneObject sight;
+    AABB cubeBounds;
+
+    vec3 respawnPosition;
+    int checkpointIndex;
 } Scene;
 
 static Result prepareTexture(ResourceManager *rm, const char *path,
-                             TextureOptions options, uint64_t *outKey) {
+                             TextureOptions options, GPUTextureKey *outKey) {
     CPUTexture cpu = {0};
     Result r = loadCPUTexture(path, &cpu);
     if (r != RESULT_OK) return r;
 
-    uint64_t key = addCPUTexture(rm, &cpu);
-    if (key == 0) {
-        releaseCPUTexture(&cpu);
-        return RESULT_ERR_MEM_ALLOC;
-    }
-
-    const CPUTexture *owned = getCPUTexture(rm, key);
-    GPUTexture gpu = {0};
-    r = loadGPUTexture(owned, &gpu, options);
-    if (r != RESULT_OK) return r;
-
-    r = addGPUTexture(rm, key, &gpu);
+    CPUTextureKey cpuTextureKey = CPUTextureKeyNone;
+    r = addCPUTexture(rm, &cpu, &cpuTextureKey);
     if (r != RESULT_OK) {
-        releaseGPUTexture(&gpu);
+        releaseCPUTexture(&cpu);
         return r;
     }
 
-    *outKey = key;
+    const CPUTexture *owned = getCPUTexture(rm, cpuTextureKey);
+    if (owned == NULL) {
+        releaseCPUTexture(&cpu);
+        return RESULT_ERR_INVALID_ARG;
+    }
+
+    GPUTexture gpu = {0};
+    r = loadGPUTexture(owned, &gpu, options);
+    if (r != RESULT_OK) {
+        releaseCPUTexture(&cpu);
+        return r;
+    }
+
+    GPUTextureKey gpuTextureKey = GPUTextureKeyNone;
+    r = bindGPUTexture(rm, &gpu, cpuTextureKey, &gpuTextureKey);
+    if (r != RESULT_OK) {
+        releaseGPUTexture(&gpu);
+        releaseCPUTexture(&cpu);
+        return r;
+    }
+
+    releaseCPUTexture(&cpu);
+
+    *outKey = gpuTextureKey;
     return RESULT_OK;
 }
 static Result prepareMesh(ResourceManager *rm, CPUMesh *cpu,
-                          MeshAsset *out, uint64_t *outKey) {
+                          AABB *outBounds, GPUMeshKey *outKey) {
     AABB bounds = makeAABBFromMesh(cpu);
 
-    uint64_t key = addCPUMesh(rm, cpu);
-    if (key == 0) {
-        releaseCPUMesh(cpu);
-        return RESULT_ERR_MEM_ALLOC;
-    }
-
-    const CPUMesh *owned = getCPUMesh(rm, key);
-    GPUMesh gpu;
-    loadGPUMesh(owned, &gpu);
-    Result r = addGPUMesh(rm, key, &gpu);
+    CPUMeshKey cpuMeshKey = CPUMeshKeyNone;
+    Result r = addCPUMesh(rm, cpu, &cpuMeshKey);
     if (r != RESULT_OK) {
-        releaseGPUMesh(&gpu);
+        releaseCPUMesh(cpu);
         return r;
     }
 
-    out->gpu = *getGPUMesh(rm, key);
-    out->localBounds = bounds;
-    *outKey = key;
+    const CPUMesh *owned = getCPUMesh(rm, cpuMeshKey);
+    if (owned == NULL) {
+        releaseCPUMesh(cpu);
+        return RESULT_ERR_INVALID_ARG;
+    }
+
+    GPUMesh gpu = {0};
+    r = loadGPUMesh(owned, &gpu);
+    if (r != RESULT_OK) {
+        releaseCPUMesh(cpu);
+        return r;
+    }
+
+    GPUMeshKey gpuMeshKey = GPUMeshKeyNone;
+    r = bindGPUMesh(rm, &gpu, cpuMeshKey, &gpuMeshKey);
+    if (r != RESULT_OK) {
+        releaseGPUMesh(&gpu);
+        releaseCPUMesh(cpu);
+        return r;
+    }
+
+    releaseCPUMesh(cpu);
+
+    *outBounds = bounds;
+    *outKey = gpuMeshKey;
     return RESULT_OK;
 }
 
@@ -200,7 +228,11 @@ static void initScene(Scene *scene, ResourceManager *rm) {
     scene->shader = newShader("resources/shaders/shader.vert",
                               "resources/shaders/shader.frag");
 
-    uint64_t planeKey = 0, cubeTexKey = 0, sightTexKey = 0;
+    /* ---------- Textures ---------- */
+
+    GPUTextureKey planeKey = GPUTextureKeyNone;
+    GPUTextureKey cubeTexKey = GPUTextureKeyNone;
+    GPUTextureKey sightTexKey = GPUTextureKeyNone;
 
     if (prepareTexture(rm, "resources/textures/plane3.jpg",
                        (TextureOptions){
@@ -232,57 +264,80 @@ static void initScene(Scene *scene, ResourceManager *rm) {
                        }, &sightTexKey) != RESULT_OK)
         printf("Failed to load sight.png");
 
-    Material planeMat = newMaterial();
-    planeMat.albedoMap = getGPUTexture(rm, planeKey);
-    uint64_t planeMatKey = addMaterial(rm, &planeMat);
+    /* ---------- Materials (CPU descriptors, only keys in Scene) ---------- */
 
-    Material cubeMat = newMaterial();
-    cubeMat.albedoMap = getGPUTexture(rm, cubeTexKey);
-    uint64_t cubeMatKey = addMaterial(rm, &cubeMat);
+    CPUMaterial planeMat = newCPUMaterial();
+    planeMat.albedoMap = planeKey;
+    MaterialKey planeMatKey = MaterialKeyNone;
+    if (addMaterial(rm, &planeMat, &planeMatKey) != RESULT_OK)
+        printf("Failed to add plane material");
 
-    Material sightMat = newMaterial();
-    sightMat.albedoMap = getGPUTexture(rm, sightTexKey);
-    uint64_t sightMatKey = addMaterial(rm, &sightMat);
+    CPUMaterial cubeMat = newCPUMaterial();
+    cubeMat.albedoMap = cubeTexKey;
+    MaterialKey cubeMatKey = MaterialKeyNone;
+    if (addMaterial(rm, &cubeMat, &cubeMatKey) != RESULT_OK)
+        printf("Failed to add cube material");
 
-    const Material *planeMaterial = getMaterial(rm, planeMatKey);
-    const Material *cubeMaterial  = getMaterial(rm, cubeMatKey);
-    const Material *sightMaterial = getMaterial(rm, sightMatKey);
+    CPUMaterial sightMat = newCPUMaterial();
+    sightMat.albedoMap = sightTexKey;
+    MaterialKey sightMatKey = MaterialKeyNone;
+    if (addMaterial(rm, &sightMat, &sightMatKey) != RESULT_OK)
+        printf("Failed to add sight material");
 
-    uint64_t meshKey = 0;
+    /* ---------- Meshes ---------- */
+
+    GPUMeshKey sightMeshKey = GPUMeshKeyNone;
+    AABB sightBounds = {0};
 
     CPUMesh sightCPUMesh = {0};
     makeSightMesh(&sightCPUMesh);
-    if (prepareMesh(rm, &sightCPUMesh, &scene->sightMesh, &meshKey) != RESULT_OK)
+    if (prepareMesh(rm, &sightCPUMesh, &sightBounds, &sightMeshKey) != RESULT_OK)
         printf("Failed to upload sight mesh");
+
+    GPUMeshKey cubeMeshKey = GPUMeshKeyNone;
+    AABB cubeBounds = {0};
 
     CPUMesh cubeCPUMesh = {0};
     if (loadObjMesh("resources/models/cube.obj", &cubeCPUMesh, NULL, 0) == 0) {
-        if (prepareMesh(rm, &cubeCPUMesh, &scene->cube, &meshKey) != RESULT_OK)
+        if (prepareMesh(rm, &cubeCPUMesh, &cubeBounds, &cubeMeshKey) != RESULT_OK)
             printf("Failed to upload cube mesh");
     } else {
         printf("Failed to load cube.obj");
     }
 
-    scene->objectCount = sizeof(k_levelBlocks) / sizeof(k_levelBlocks[0]);
-    scene->objects = malloc(sizeof(Object) * scene->objectCount);
+    scene->cubeBounds = cubeBounds;
 
-    for (size_t i = 0; i < scene->objectCount; i++) {
-        scene->objects[i].shader    = &scene->shader;
-        scene->objects[i].meshAsset = &scene->cube;
-        scene->objects[i].material  = cubeMaterial;
-        glm_mat4_identity(scene->objects[i].model);
-        glm_translate(scene->objects[i].model, k_levelBlocks[i].position);
-        glm_scale(scene->objects[i].model, k_levelBlocks[i].scale);
+    /* ---------- Scene objects: only MeshKey / MaterialKey + transform ---------- */
+
+    scene->objectCount = sizeof(k_levelBlocks) / sizeof(k_levelBlocks[0]);
+    scene->objects = malloc(sizeof(*scene->objects) * scene->objectCount);
+
+    if (scene->objects != NULL) {
+        for (size_t i = 0; i < scene->objectCount; i++) {
+            scene->objects[i].mesh     = cubeMeshKey;
+            scene->objects[i].material = cubeMatKey;
+
+            glm_mat4_identity(scene->objects[i].model);
+            glm_translate(scene->objects[i].model, k_levelBlocks[i].position);
+            glm_scale(scene->objects[i].model, k_levelBlocks[i].scale);
+        }
+
+        scene->objects[0].material = planeMatKey;
+    } else {
+        printf("Failed to allocate scene objects");
+        scene->objectCount = 0;
     }
 
-    scene->objects[0].material = planeMaterial;
+    /* ---------- Sight ---------- */
 
-    scene->sight.shader    = &scene->shader;
-    scene->sight.material  = sightMaterial;
-    scene->sight.meshAsset = &scene->sightMesh;
+    scene->sight.mesh     = sightMeshKey;
+    scene->sight.material = sightMatKey;
+
     glm_mat4_identity(scene->sight.model);
     glm_translate(scene->sight.model, (vec3){ 320.f, 240.f, 0.f });
     glm_scale(scene->sight.model, (vec3){ 32.f, 32.f, 1.f });
+
+    /* ---------- Player / checkpoint ---------- */
 
     scene->player = (Player){
         .position   = { 0.f, 3.f, 0.f },
@@ -297,12 +352,28 @@ static void initScene(Scene *scene, ResourceManager *rm) {
     scene->checkpointIndex = -1;
 }
 
-static void freeScene(Scene *scene) {
+static void freeScene(const Scene *scene) {
     deleteShader(&scene->shader);
     free(scene->objects);
 }
 
-static void drawSight(Game *game, Scene *scene, float width, float height) {
+static void drawSceneObject(Game *game, Scene *scene, const SceneObject *object) {
+    if (object->mesh.key == 0 || object->material.key == 0) return;
+
+    const GPUMesh *mesh = getGPUMesh(&game->manager, object->mesh);
+    if (mesh == NULL) return;
+
+    GPUMaterial material;
+    if (resolveGPUMaterial(&game->manager, object->material, &material) != RESULT_OK)
+        return;
+
+    useShader(&scene->shader);
+    useMaterial(&scene->shader, &material);
+    glUniformMatrix4fv(scene->shader.u_model, 1, GL_FALSE, &object->model[0][0]);
+    drawMesh(mesh);
+}
+
+static void drawSight(Game *game, Scene *scene, const float width, const float height) {
     mat4 view, projection;
     glm_mat4_identity(view);
     glm_ortho(0.f, width, height, 0.f, -1.f, 1.f, projection);
@@ -322,7 +393,7 @@ static void drawSight(Game *game, Scene *scene, float width, float height) {
     glDisable(GL_DEPTH_TEST);
     glDepthMask(GL_FALSE);
 
-    drawObject(&scene->sight);
+    drawSceneObject(game, scene, &scene->sight);
 
     glDepthMask(GL_TRUE);
     glEnable(GL_DEPTH_TEST);
@@ -371,7 +442,7 @@ static void inLoop(Game *game, float dt, float time, InputState in, void *user) 
     AABB pbox = playerAABB(p);
 
     for (size_t i = 0; i < scene->objectCount; i++) {
-        AABB aabb = makeAABBFromAABBWithModel(scene->objects[i].meshAsset->localBounds, scene->objects[i].model);
+        AABB aabb = makeAABBFromAABBWithModel(scene->cubeBounds, scene->objects[i].model);
         if (aabbOverlap(&pbox, &aabb)) {
             resolvePlayerAABB(p, &aabb, &pbox);
         }
@@ -383,13 +454,12 @@ static void inLoop(Game *game, float dt, float time, InputState in, void *user) 
         p->onGround = false;
     }
 
-    for (size_t k = 0; k < sizeof(k_checkpoints) / sizeof(k_checkpoints[0]); k++) {
-        size_t idx = k_checkpoints[k];
+    for (size_t size = 0; size < sizeof(k_checkpoints) / sizeof(k_checkpoints[0]); size++) {
+        const size_t idx = k_checkpoints[size];
         if ((int)idx <= scene->checkpointIndex) continue;
 
-        AABB box = makeAABBFromAABBWithModel(
-            scene->objects[idx].meshAsset->localBounds,
-            scene->objects[idx].model);
+        AABB box =
+            makeAABBFromAABBWithModel(scene->cubeBounds, scene->objects[idx].model);
 
         AABB trigger = box;
         trigger.max[1] += p->halfHeight * 2.f;
@@ -416,9 +486,9 @@ static void inLoop(Game *game, float dt, float time, InputState in, void *user) 
     glUniformMatrix4fv(scene->shader.u_view, 1, GL_FALSE, &view[0][0]);
     glUniformMatrix4fv(scene->shader.u_projection, 1, GL_FALSE, &proj[0][0]);
     for (size_t i = 0; i < scene->objectCount; i++) {
-        drawObject(&scene->objects[i]);
+        drawSceneObject(game, scene, &scene->objects[i]);
     }
-    drawSight(game, scene, game->width, game->height);
+    drawSight(game, scene, (float) game->width, (float) game->height);
 }
 
 int main(void) {

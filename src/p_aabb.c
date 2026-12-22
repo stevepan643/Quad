@@ -42,8 +42,16 @@ AABB makeAABBFromObject(CPUMesh *mesh, mat4 model) {
 }
 
 AABB makeAABBFromAABBWithModel(const AABB aabb, mat4 model) {
-    AABB local = aabb;
-    AABB box;
-    glm_aabb_transform(&local.min, model, &box.min);
-    return box;
+    vec3 box[2] = {
+        { aabb.min[0], aabb.min[1], aabb.min[2] },
+        { aabb.max[0], aabb.max[1], aabb.max[2] }
+    };
+    vec3 dest[2];
+
+    glm_aabb_transform(box, model, dest);
+
+    AABB result;
+    glm_vec3_copy(dest[0], result.min);
+    glm_vec3_copy(dest[1], result.max);
+    return result;
 }

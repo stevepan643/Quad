@@ -10,6 +10,7 @@
 
 #ifndef QUAD_P_AABB_H
 #define QUAD_P_AABB_H
+#include "re_mesh.h"
 #include "r_mesh.h"
 #include "cglm/cglm.h"
 
@@ -34,7 +35,5 @@ static bool aabbOverlap(const AABB *a, const AABB *b) {
            a->min[1] <= b->max[1] && a->max[1] >= b->min[1] &&
            a->min[2] <= b->max[2] && a->max[2] >= b->min[2];
 }
-
-
 
 #endif //QUAD_P_AABB_H

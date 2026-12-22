@@ -12,8 +12,7 @@
 #define QUAD_U_OBJ_H
 
 
-#include "r_material.h"
-#include "r_mesh.h"
+#include "re_mesh.h"
 
 int loadObjMesh(const char *path, CPUMesh *out, char *errbuf, size_t errbuf_size);
 

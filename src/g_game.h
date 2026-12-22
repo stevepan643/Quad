@@ -17,7 +17,7 @@
 #include "GLFW/glfw3.h"
 
 #include "g_input.h"
-#include "g_manager.h"
+#include "re_manager.h"
 
 typedef struct {
     GLFWwindow *window;
