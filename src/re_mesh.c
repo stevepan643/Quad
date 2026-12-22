@@ -31,6 +31,7 @@ void releaseCPUMesh(CPUMesh *mesh) {
     free(mesh->positions);  mesh->positions = NULL;
     free(mesh->uvs);  mesh->uvs = NULL;
     free(mesh->colors);  mesh->colors = NULL;
+    free(mesh->normals);  mesh->normals = NULL;
     free(mesh->indices);  mesh->indices = NULL;
     mesh->vc = mesh->ic = 0;
 }
@@ -42,6 +43,7 @@ Result loadGPUMesh(const CPUMesh *cpu, GPUMesh *gpu) {
     gpu->loc_pos = 0;
     gpu->loc_uv  = 1;
     gpu->loc_col = 2;
+    gpu->loc_norm= 3;
 
     glGenVertexArrays(1, &gpu->vao);
     glBindVertexArray(gpu->vao);
@@ -53,6 +55,9 @@ Result loadGPUMesh(const CPUMesh *cpu, GPUMesh *gpu) {
 
     if (cpu->colors)
         upload_attrib(&gpu->vbo_color, gpu->loc_col, cpu->colors, cpu->vc, 4);
+
+    if (cpu->normals)
+        upload_attrib(&gpu->vbo_normal, gpu->loc_norm, cpu->normals, cpu->vc, 3);
 
     if (cpu->indices) {
         glGenBuffers(1, &gpu->ebo);

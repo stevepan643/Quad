@@ -18,11 +18,12 @@ typedef struct {
     GLuint vbo_pos;
     GLuint vbo_uv;
     GLuint vbo_color;
+    GLuint vbo_normal;
     GLuint ebo;
     GLsizei index_count;
     GLsizei vertex_count;
     GLenum  mode;
-    int loc_pos, loc_uv, loc_col;
+    int loc_pos, loc_uv, loc_col, loc_norm;
 } GPUMesh;
 
 void releaseGPUMesh(const GPUMesh *mesh);

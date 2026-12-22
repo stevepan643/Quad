@@ -19,9 +19,8 @@ typedef struct {
     float    *positions;   /* 3 * vc */
     float    *uvs;         /* 2 * vc, optional */
     float    *colors;      /* 4 * vc, optional */
+    float    *normals;     /* 3 * vc, optional */
     uint32_t *indices;     /* ic, optional */
-
-    /* TODO: add normal */
 
     size_t vc;
     size_t ic;

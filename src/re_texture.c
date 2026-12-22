@@ -29,7 +29,9 @@ Result loadCPUTexture(const char *path, CPUTexture *texture) {
 void   releaseCPUTexture(const CPUTexture *texture) {
     if (texture == NULL) return;
     if (texture->data == NULL) return;
-    stbi_image_free(texture->data);
+    /* stbi_image_free is free */
+    /* stbi_image_free(texture->data); */
+    free(texture->data);
 }
 
 Result loadGPUTexture(const CPUTexture *cpu, GPUTexture *gpu, const TextureOptions options) {

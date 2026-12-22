@@ -14,6 +14,7 @@ void releaseGPUMesh(const GPUMesh *mesh) {
     if (mesh->vbo_pos) glDeleteBuffers(1, &mesh->vbo_pos);
     if (mesh->vbo_uv)  glDeleteBuffers(1, &mesh->vbo_uv);
     if (mesh->vbo_color) glDeleteBuffers(1, &mesh->vbo_color);
+    if (mesh->vbo_normal) glDeleteBuffers(1, &mesh->vbo_normal);
     if (mesh->ebo)     glDeleteBuffers(1, &mesh->ebo);
 }
 

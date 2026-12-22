@@ -98,6 +98,9 @@ static Result copyCPUMesh(const CPUMesh *src, CPUMesh *dst) {
     r = copyFloats(&dst->colors, src->colors, src->vc * 4u);
     if (r != RESULT_OK) goto fail;
 
+    r = copyFloats(&dst->normals, src->normals, src->vc * 3u);
+    if (r != RESULT_OK) goto fail;
+
     r = copyIndices(&dst->indices, src->indices, src->ic);
     if (r != RESULT_OK) goto fail;
 
