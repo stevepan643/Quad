@@ -1,13 +1,13 @@
-#include "g_game.h"
-#include "r_mesh.h"
-#include "r_shader.h"
-#include "r_material.h"
-#include "re_manager.h"
-#include "re_mesh.h"
-#include "re_texture.h"
-#include "re_material.h"
-#include "u_obj.h"
-#include "g_player.h"
+#include "game/g_game.h"
+#include "render/r_mesh.h"
+#include "render/r_shader.h"
+#include "render/r_material.h"
+#include "resource/re_manager.h"
+#include "resource/re_mesh.h"
+#include "resource/re_texture.h"
+#include "resource/re_material.h"
+#include "asset/u_obj.h"
+#include "game/g_player.h"
 
 typedef struct {
     vec3 position;

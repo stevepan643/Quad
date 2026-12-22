@@ -7,7 +7,7 @@
  * This file is part of Quad.
  * Created at 12/18/2026
  */
-#include "r_mesh.h"
+#include "render/r_mesh.h"
 
 void releaseGPUMesh(const GPUMesh *mesh) {
     glDeleteVertexArrays(1, &mesh->vao);

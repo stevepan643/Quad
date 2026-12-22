@@ -11,13 +11,13 @@
 #ifndef QUAD_G_GAME_H
 #define QUAD_G_GAME_H
 
-#include "r_camera.h"
+#include "render/r_camera.h"
 
 #define GLFW_INCLUDE_NONE
 #include "GLFW/glfw3.h"
 
 #include "g_input.h"
-#include "re_manager.h"
+#include "resource/re_manager.h"
 
 typedef struct {
     GLFWwindow *window;

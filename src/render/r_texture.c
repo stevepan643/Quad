@@ -8,7 +8,7 @@
  * Created at 12/19/2026
  */
 
-#include "r_texture.h"
+#include "render/r_texture.h"
 
 #include <stdio.h>
 

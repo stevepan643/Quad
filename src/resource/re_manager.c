@@ -7,7 +7,7 @@
  * This file is part of Quad.
  */
 
-#include "re_manager.h"
+#include "resource/re_manager.h"
 
 #include <stdint.h>
 #include <stdlib.h>

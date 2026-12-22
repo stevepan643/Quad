@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "r_camera.h"
+#include "../render/r_camera.h"
 #include "glad/glad.h"
 
 static void setCursorCaptured(Game *game, bool captured) {

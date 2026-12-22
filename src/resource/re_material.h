@@ -14,7 +14,7 @@
 #include <stdbool.h>
 
 #include "re_key.h"
-#include "material_types.h"
+#include "../render/material_types.h"
 
 typedef struct {
     float baseColor[3];

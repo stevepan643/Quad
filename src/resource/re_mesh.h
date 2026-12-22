@@ -13,8 +13,8 @@
 #include <stdint.h>
 #include <stddef.h>
 
-#include "g_error.h"
-#include "r_mesh.h"
+#include "../core/g_error.h"
+#include "../render/r_mesh.h"
 
 typedef struct {
     float    *positions;   /* 3 * vc */

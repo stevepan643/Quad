@@ -8,7 +8,7 @@
  * Created at 12/19/2026
  */
 
-#include "r_camera.h"
+#include "render/r_camera.h"
 
 #include "cglm/cam.h"
 #include "cglm/vec3.h"

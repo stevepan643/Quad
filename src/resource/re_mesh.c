@@ -8,7 +8,7 @@
  * Created at 12/22/2026
  */
 
-#include "re_mesh.h"
+#include "resource/re_mesh.h"
 
 #include <stdlib.h>
 

@@ -15,8 +15,8 @@
 #include "re_mesh.h"
 #include "re_texture.h"
 #include "re_material.h"
-#include "r_material.h"
-#include "r_shader.h"
+#include "render/r_material.h"
+#include "render/r_shader.h"
 
 #include "uthash.h"
 

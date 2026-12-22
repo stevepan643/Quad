@@ -13,7 +13,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-#include "u_file.h"
+#include "../core/u_file.h"
 
 Shader newShader(const char *vertex, const char *fragment) {
     char *vertexShaderSource;

@@ -10,8 +10,8 @@
 
 #ifndef QUAD_P_AABB_H
 #define QUAD_P_AABB_H
-#include "re_mesh.h"
-#include "r_mesh.h"
+#include "../resource/re_mesh.h"
+#include "../render/r_mesh.h"
 #include "cglm/cglm.h"
 
 typedef struct {

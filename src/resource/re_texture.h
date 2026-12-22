@@ -13,8 +13,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "g_error.h"
-#include "r_texture.h"
+#include "../core/g_error.h"
+#include "../render/r_texture.h"
 #include "glad/glad.h"
 
 typedef struct {
