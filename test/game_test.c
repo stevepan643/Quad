@@ -17,6 +17,8 @@
 #include "resource/re_material.h"
 #include "asset/u_obj.h"
 #include "game/g_player.h"
+#include "layer/l_layer.h"
+#include "layer/l_stack.h"
 
 typedef struct {
     vec3 position;
@@ -80,6 +82,8 @@ typedef struct {
 
     vec3 respawnPosition;
     int checkpointIndex;
+
+    Game *game;
 } Scene;
 
 static Result prepareTexture(ResourceManager *rm, const char *path,
@@ -502,8 +506,16 @@ static void drawSight(Game *game, Scene *scene, const float width, const float h
 }
 
 static void inLoop(Game *game, float dt, float time, InputState in, void *user) {
-    (void)time;
-    Scene *scene = user;
+    (void)game; (void)time; (void)in;
+    LayerStack *stack = user;
+    updateLayerStack(stack, dt);
+    drawLayerStack(stack);
+}
+
+static void physicsUpdate(Layer *self, float delta) {
+    Scene *scene = self->user;
+    Game *game = scene->game;
+    InputState in = game->inputState;
     Player *p = &scene->player;
 
     vec3 forward = { cosf(game->camera.yaw), 0.f, sinf(game->camera.yaw) };
@@ -523,7 +535,7 @@ static void inLoop(Game *game, float dt, float time, InputState in, void *user) 
 
     const float maxSpeed = 5.f;
     const float k = 8.f;
-    float alpha = 1.f - expf(-k * dt);
+    float alpha = 1.f - expf(-k * delta);
 
     vec3 targetVel;
     glm_vec3_scale(wish, maxSpeed, targetVel);
@@ -533,11 +545,11 @@ static void inLoop(Game *game, float dt, float time, InputState in, void *user) 
     p->velocity[0] = horizVel[0];
     p->velocity[2] = horizVel[2];
 
-    p->position[0] += p->velocity[0] * 1.5f * dt;
-    p->position[2] += p->velocity[2] * 1.5f * dt;
+    p->position[0] += p->velocity[0] * 1.5f * delta;
+    p->position[2] += p->velocity[2] * 1.5f * delta;
 
-    p->velocity[1] -= 9.8f * dt;
-    p->position[1] += p->velocity[1] * dt;
+    p->velocity[1] -= 9.8f * delta;
+    p->position[1] += p->velocity[1] * delta;
 
     p->onGround = false;
     AABB pbox = playerAABB(p);
@@ -572,16 +584,19 @@ static void inLoop(Game *game, float dt, float time, InputState in, void *user) 
             scene->respawnPosition[2] = (box.min[2] + box.max[2]) * 0.5f;
         }
     }
+}
 
-    if (p->position[1] < -10.f) {
-        respawnPlayer(game, scene, p);
-    }
+static void cameraUpdate(Layer *self, float delta) {
+    Scene *scene = self->user;
+    Game *game = scene->game;
+    Player *p = &scene->player;
 
     setCameraPosition(&game->camera, p->position);
+}
 
-    mat4 view, proj;
-    getViewMatrix(&game->camera, &view);
-    getProjectionMatrix(&game->camera, &proj);
+static void renderDraw(Layer *self) {
+    Scene *scene = self->user;
+    Game *game = scene->game;
 
     FrameUniforms frame;
     getViewMatrix(&game->camera, &frame.view);
@@ -592,17 +607,42 @@ static void inLoop(Game *game, float dt, float time, InputState in, void *user) 
         drawSceneObject(game, scene->shader, &scene->objects[i], &frame);
     }
     drawSceneObject(game, scene->lightShader, &scene->light, &frame);
-    drawSight(game, scene, (float) game->width, (float) game->height);
+    drawSight(game, scene, (float)game->width, (float)game->height);
 }
 
 int main(void) {
     Game game = {0};
     Scene scene = {0};
+    LayerStack stack = {0};
 
     initGame(&game);
     initScene(&scene, &game.manager);
+    initLayerStack(&stack);
 
-    runGame(&game, inLoop, &scene);
+    scene.game = &game;
+    Layer layers[] = {
+        {
+            .name = "physics",
+            .ops = { .update = physicsUpdate },
+            .user = &scene,
+        },
+        {
+            .name = "camera",
+            .ops = { .update = cameraUpdate },
+            .user = &scene,
+        },
+        {
+            .name = "render",
+            .ops = { .draw = renderDraw },
+            .user = &scene,
+        },
+    };
+
+    for (size_t i = 0; i < sizeof(layers) / sizeof(layers[0]); i++) {
+        addLayer(&stack, &layers[i]);
+    }
+
+    runGame(&game, inLoop, &stack);
 
     freeScene(&scene);
 
