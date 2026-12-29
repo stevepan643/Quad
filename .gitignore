@@ -31,4 +31,6 @@
 *.log
 CMakeUserPresets.json
 
+vendor/JoltPhysics/Jolt/Shaders
+
 .DS_Store
