@@ -25,6 +25,10 @@ Result initLayerStack(LayerStack *layerStack);
 void destroyLayerStack(LayerStack *layerStack);
 
 /* We don't need release yet */
-void addLayer(LayerStack *layerStack, Layer *layer);
+Result addLayer(LayerStack *layerStack, Layer *layer);
+
+void updateLayerStack(LayerStack *layerStack, float delta);
+void drawLayerStack(LayerStack *layerStack);
+void eventLayerStack(LayerStack *layerStack);
 
 #endif //QUAD_L_STACK_H

@@ -1,40 +1,160 @@
-/* 
- * layer_test.c
- *
- * Copyright (c) 2026 Steve Pan
- * SPDX-License-Identifier: MIT
- * 
- * This file is part of Quad.
- * Created at 12/29/2026
- */
+#include <CUnit/Basic.h>
 
-#include <stdio.h>
-
-#include "layer/l_layer.h"
 #include "layer/l_stack.h"
 
-Result l1_join(Layer *self) {
-    printf("Join\n");
-    return RESULT_OK;
+static void test_init(void)
+{
+    LayerStack stack;
+
+    Result result = initLayerStack(&stack);
+
+    CU_ASSERT_EQUAL(result, RESULT_OK);
+    CU_ASSERT_PTR_NOT_NULL(stack.layers);
+    CU_ASSERT_EQUAL(stack.count, 0);
+    CU_ASSERT_EQUAL(stack.capacity, 8);
+
+    destroyLayerStack(&stack);
 }
 
-void l1_leave(Layer *self) {
-    printf("Leave\n");
-}
-
-int main(void) {
+static void test_add_layer(void)
+{
     LayerStack stack;
     initLayerStack(&stack);
 
-    Layer l1 = {
-        .name = "l1",
-        .ops = {
-            .join = l1_join,
-            .leave = l1_leave,
-        }
+    Layer a = {
+        .name = "A",
+        .ops = {0},
+        .user = NULL
     };
-    addLayer(&stack, &l1);
+
+    Layer b = {
+        .name = "B",
+        .ops = {0},
+        .user = NULL
+    };
+
+    addLayer(&stack, &a);
+    addLayer(&stack, &b);
+
+    CU_ASSERT_EQUAL(stack.count, 2);
+
+    CU_ASSERT_STRING_EQUAL(stack.layers[0].name, "A");
+    CU_ASSERT_STRING_EQUAL(stack.layers[1].name, "B");
+
+    CU_ASSERT_PTR_EQUAL(stack.layers[0].user, a.user);
+    CU_ASSERT_PTR_EQUAL(stack.layers[1].user, b.user);
 
     destroyLayerStack(&stack);
-    return 0;
+}
+
+static unsigned int join_count = 0;
+
+static Result test_join(Layer *self)
+{
+    (void)self;
+
+    join_count++;
+
+    return RESULT_OK;
+}
+
+static void test_add(void)
+{
+    LayerStack stack;
+    initLayerStack(&stack);
+
+    join_count = 0;
+
+    Layer a = {
+        .name = "A",
+        .ops = {
+            .join = test_join,
+            .leave = NULL
+        },
+        .user = NULL
+    };
+
+    Layer b = {
+        .name = "B",
+        .ops = {
+            .join = test_join,
+            .leave = NULL
+        },
+        .user = NULL
+    };
+
+    addLayer(&stack, &a);
+    addLayer(&stack, &b);
+
+    destroyLayerStack(&stack);
+
+    CU_ASSERT_EQUAL(join_count, 2);
+}
+
+static unsigned int leave_count = 0;
+
+static void test_leave(Layer *self)
+{
+    (void)self;
+    leave_count++;
+}
+
+static void test_destroy(void)
+{
+    LayerStack stack;
+    initLayerStack(&stack);
+
+    leave_count = 0;
+
+    Layer a = {
+        .name = "A",
+        .ops = {
+            .join = NULL,
+            .leave = test_leave
+        },
+        .user = NULL
+    };
+
+    Layer b = {
+        .name = "B",
+        .ops = {
+            .join = NULL,
+            .leave = test_leave
+        },
+        .user = NULL
+    };
+
+    addLayer(&stack, &a);
+    addLayer(&stack, &b);
+
+    destroyLayerStack(&stack);
+
+    CU_ASSERT_EQUAL(leave_count, 2);
+}
+
+int main(void)
+{
+    if (CU_initialize_registry() != CUE_SUCCESS)
+        return CU_get_error();
+
+    CU_pSuite suite = CU_add_suite("LayerStack", NULL, NULL);
+
+    if (suite == NULL)
+    {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    CU_add_test(suite, "Initialization", test_init);
+    CU_add_test(suite, "Add Layer", test_add_layer);
+    CU_add_test(suite, "Destroy", test_destroy);
+
+    CU_basic_set_mode(CU_BRM_VERBOSE);
+    CU_basic_run_tests();
+
+    unsigned int failures = CU_get_number_of_failures();
+
+    CU_cleanup_registry();
+
+    return failures == 0 ? 0 : 1;
 }
