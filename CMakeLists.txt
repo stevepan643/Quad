@@ -33,6 +33,7 @@ add_library(QuadCore STATIC
         src/asset/u_obj.c
 
         src/physics/p_aabb.c
+        src/layer/l_stack.c
 )
 
 target_include_directories(QuadCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
