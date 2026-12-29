@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 4.2)
-project(Quad C)
+project(Quad C CXX)
 
 set(CMAKE_C_STANDARD 11)
 
@@ -12,6 +12,7 @@ add_subdirectory(vendor/uthash)
 add_subdirectory(vendor/cgltf)
 add_subdirectory(vendor/stb)
 add_subdirectory(vendor/joltc)
+add_subdirectory(vendor/flecs)
 
 include_directories(Quad src)
 
@@ -38,4 +39,4 @@ add_executable(Quad
         src/physics/p_aabb.c
 )
 
-target_link_libraries(Quad PUBLIC glfw glad cglm tinyobjloader_c miniaudio uthash cgltf stb joltc)
+target_link_libraries(Quad PUBLIC glfw glad cglm tinyobjloader_c miniaudio uthash cgltf stb joltc flecs)

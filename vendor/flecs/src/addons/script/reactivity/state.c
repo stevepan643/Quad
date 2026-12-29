@@ -1,0 +1,316 @@
+#include "flecs.h"
+
+#ifdef FLECS_SCRIPT
+#include "../script.h"
+
+static void flecs_script_for_slots_fini(
+    ecs_vec_t *for_slots)
+{
+    ecs_script_for_slot_t *slots = ecs_vec_first(for_slots);
+    int32_t i, count = ecs_vec_count(for_slots);
+    for (i = 0; i < count; i ++) {
+        ecs_map_iter_t it = ecs_map_iter(&slots[i].entries);
+        while (ecs_map_next(&it)) {
+            ecs_script_for_entry_t *entry = ecs_map_ptr(&it);
+            ecs_vec_fini_t(NULL, &entry->components, ecs_script_for_component_t);
+            ecs_os_free(entry);
+        }
+
+        ecs_map_fini(&slots[i].entries);
+        ecs_map_fini(&slots[i].keys);
+        ecs_map_fini(&slots[i].conditions);
+    }
+
+    ecs_vec_fini_t(NULL, for_slots, ecs_script_for_slot_t);
+}
+
+void flecs_script_query_slots_clear(
+    ecs_vec_t *query_slots)
+{
+    ecs_script_query_slot_t *slots = ecs_vec_first(query_slots);
+    int32_t i, j, count = ecs_vec_count(query_slots);
+    for (i = 0; i < count; i ++) {
+        for (j = 0; j < 2; j ++) {
+            ecs_entity_t observer = slots[i].observers[j];
+            if (slots[i].world && observer &&
+                ecs_is_alive(slots[i].world, observer))
+            {
+                ecs_delete(slots[i].world, observer);
+            }
+
+            slots[i].observers[j] = 0;
+        }
+    }
+}
+
+void flecs_script_slots_reset(
+    ecs_vec_t *slots,
+    ecs_size_t size,
+    int32_t count)
+{
+    ecs_vec_set_count(NULL, slots, size, count);
+    if (count) {
+        ecs_os_memset(ecs_vec_first(slots), 0, size * count);
+    }
+}
+
+void flecs_script_state_init(
+    ecs_script_state_t *state)
+{
+    ecs_vec_init_t(NULL, &state->symbol_slots, ecs_script_symbol_slot_t, 0);
+    ecs_vec_init_t(NULL, &state->component_slots, ecs_script_component_slot_t, 0);
+    ecs_vec_init_t(NULL, &state->scope_slots, int64_t, 0);
+    ecs_vec_init_t(NULL, &state->for_slots, ecs_script_for_slot_t, 0);
+    ecs_vec_init_t(NULL, &state->query_slots, ecs_script_query_slot_t, 0);
+    ecs_vec_init_t(NULL, &state->computed, ecs_script_computed_t, 0);
+    ecs_vec_init_t(NULL, &state->changed, uint64_t, 0);
+    state->visit = 0;
+    state->initialized = false;
+}
+
+void flecs_script_state_clear_computed(
+    ecs_script_state_t *state)
+{
+    ecs_script_computed_t *slots = ecs_vec_first(&state->computed);
+    for (int32_t i = 0; i < ecs_vec_count(&state->computed); i ++) {
+        ecs_value_fini(slots[i].world, &slots[i].value);
+        slots[i] = (ecs_script_computed_t){0};
+    }
+}
+
+void flecs_script_state_fini(
+    ecs_script_state_t *state)
+{
+    flecs_script_state_clear_computed(state);
+    ecs_vec_fini_t(NULL, &state->computed, ecs_script_computed_t);
+    ecs_vec_fini_t(NULL, &state->changed, uint64_t);
+    ecs_vec_fini_t(NULL, &state->symbol_slots, ecs_script_symbol_slot_t);
+    ecs_vec_fini_t(NULL, &state->component_slots, ecs_script_component_slot_t);
+    ecs_vec_fini_t(NULL, &state->scope_slots, int64_t);
+    flecs_script_for_slots_fini(&state->for_slots);
+    flecs_script_query_slots_clear(&state->query_slots);
+    ecs_vec_fini_t(NULL, &state->query_slots, ecs_script_query_slot_t);
+}
+
+void flecs_script_state_resize(
+    ecs_script_state_t *state,
+    const ecs_script_slot_counts_t *counts)
+{
+    flecs_script_state_clear_computed(state);
+    ecs_vec_set_count_t(NULL, &state->changed, uint64_t,
+        (counts->computed_count + 63) / 64);
+    flecs_script_slots_reset_t(&state->computed, ecs_script_computed_t,
+        counts->computed_count);
+    flecs_script_slots_reset_t(&state->scope_slots, int64_t,
+        counts->scope_count);
+    flecs_script_slots_reset_t(&state->component_slots,
+        ecs_script_component_slot_t, counts->component_count);
+    flecs_script_for_slots_fini(&state->for_slots);
+    flecs_script_slots_reset_t(&state->for_slots, ecs_script_for_slot_t,
+        counts->for_count);
+    flecs_script_query_slots_clear(&state->query_slots);
+    flecs_script_slots_reset_t(&state->query_slots, ecs_script_query_slot_t,
+        counts->query_count);
+}
+
+ecs_entity_t flecs_script_state_component_src(
+    const ecs_world_t *world,
+    const ecs_script_state_t *state,
+    const ecs_script_component_slot_t *slot)
+{
+    if (slot->entity_slot < 0 ||
+        slot->entity_slot >= ecs_vec_count(&state->symbol_slots))
+    {
+        return 0;
+    }
+
+    ecs_entity_t entity = ecs_vec_get_t(&state->symbol_slots,
+        ecs_script_symbol_slot_t, slot->entity_slot)->entity;
+    return entity
+        ? flecs_script_get_src(world, entity, slot->component)
+        : 0;
+}
+
+int64_t flecs_script_state_next(
+    ecs_script_state_t *state)
+{
+    if (ecs_vec_count(&state->changed)) {
+        ecs_os_memset_n(ecs_vec_first(&state->changed), 0, uint64_t,
+            ecs_vec_count(&state->changed));
+    }
+    return ++ state->visit;
+}
+
+void flecs_script_state_mark(
+    ecs_script_state_t *state,
+    const ecs_script_region_t *region,
+    int64_t visit)
+{
+    int64_t *scopes = ecs_vec_first(&state->scope_slots);
+    int32_t end = ECS_MIN(region->scope_first + region->scope_count,
+        ecs_vec_count(&state->scope_slots));
+    for (int32_t i = region->scope_first; i < end; i ++) {
+        scopes[i] = visit;
+    }
+}
+
+void flecs_script_for_slot_remove(
+    ecs_script_for_slot_t *slot,
+    ecs_script_for_entry_t *entry)
+{
+    ecs_map_remove(&slot->keys, entry->key);
+    ecs_vec_fini_t(NULL, &entry->components, ecs_script_for_component_t);
+    ecs_map_remove_free(&slot->entries, entry->entity);
+}
+
+void flecs_script_for_slot_purge(
+    ecs_world_t *world,
+    ecs_script_for_slot_t *slot,
+    int64_t visit)
+{
+    if (visit != -1 && slot->visit != visit) {
+        return;
+    }
+
+    ecs_map_iter_t it = ecs_map_iter(&slot->conditions);
+    while (ecs_map_next(&it)) {
+        if ((int64_t)(ecs_map_value(&it) >> 1) != visit) {
+            ecs_map_remove(&slot->conditions, ecs_map_key(&it));
+        }
+    }
+
+    it = ecs_map_iter(&slot->entries);
+    while (ecs_map_next(&it)) {
+        ecs_entity_t entity = ecs_map_key(&it);
+        ecs_script_for_entry_t *entry = ecs_map_ptr(&it);
+        bool alive = ecs_is_alive(world, entity);
+        if (alive && entry->visit == visit) {
+            ecs_script_for_component_t *components =
+                ecs_vec_first(&entry->components);
+            int32_t c = ecs_vec_count(&entry->components);
+            while (c --) {
+                if (components[c].visit != entry->eval_visit) {
+                    ecs_remove_id(world, entity, components[c].component);
+                    ecs_vec_remove_t(&entry->components,
+                        ecs_script_for_component_t, c);
+                }
+            }
+
+            continue;
+        }
+
+        if (alive) {
+            ecs_delete(world, entity);
+        } else if (entry->visit == visit) {
+            slot->invalid_visit = visit;
+        }
+
+        flecs_script_for_slot_remove(slot, entry);
+    }
+}
+
+uint64_t flecs_script_for_key(
+    uint64_t outer,
+    uint64_t value)
+{
+    uint64_t data[2] = { outer, value };
+    uint64_t result = flecs_hash(data, ECS_SIZEOF(data));
+    return result ? result : 1;
+}
+
+uint64_t flecs_script_for_slot_key(
+    const ecs_script_eval_visitor_t *v,
+    const ecs_script_for_slot_t *row,
+    const void *node)
+{
+    const ecs_script_for_slot_t *slot = v->for_slot;
+    uint64_t key = (uintptr_t)node;
+    for (; row && slot != row; slot = slot->outer) {
+        key = flecs_script_for_key(slot->iter, key);
+    }
+
+    return flecs_script_for_key(row ? v->parent : slot->key, key);
+}
+
+ecs_script_for_entry_t* flecs_script_for_slot_find(
+    const ecs_script_eval_visitor_t *v,
+    uint64_t *key)
+{
+    ecs_script_for_entry_t *entry = ecs_map_get_deref(
+        &v->for_slot->keys, ecs_script_for_entry_t, *key);
+    if (entry && entry->visit == v->visit) {
+        *key = flecs_script_for_key(*key, (uint64_t)++ entry->repeat_count);
+        entry = ecs_map_get_deref(
+            &v->for_slot->keys, ecs_script_for_entry_t, *key);
+        if (v->entity && v->entity->for_entry) {
+            v->entity->for_entry->parent = EcsWildcard;
+        }
+    }
+
+    if (!entry || !ecs_is_alive(v->world, entry->entity) ||
+        ecs_get_target(v->world, entry->entity, EcsChildOf, 0) != v->parent)
+    {
+        return NULL;
+    }
+
+    return entry;
+}
+
+ecs_script_for_entry_t* flecs_script_for_slot_track(
+    const ecs_script_eval_visitor_t *v,
+    ecs_script_for_entry_t *entry,
+    ecs_entity_t entity,
+    uint64_t key)
+{
+    ecs_script_for_slot_t *slot = v->for_slot;
+    if (!entry) {
+        entry = ecs_map_ensure_alloc_t(
+            &slot->entries, ecs_script_for_entry_t, entity);
+        ecs_vec_init_if_t(&entry->components, ecs_script_for_component_t);
+        entry->entity = entity;
+    }
+
+    entry->parent = EcsWildcard;
+    if (entry->visit != v->visit) {
+        entry->parent = v->parent;
+        entry->visit = entry->eval_visit = v->visit;
+        *slot->tail = entry;
+        slot->tail = &entry->next;
+    }
+
+    entry->repeat_count = 0;
+    entry->end = NULL;
+    if (key && entry->key != key) {
+        ecs_script_for_entry_t **prev = ecs_map_ensure_ref(
+            &slot->keys, ecs_script_for_entry_t, key);
+        if (*prev) {
+            (*prev)->key = 0;
+        }
+        ecs_map_remove(&slot->keys, entry->key);
+        entry->key = key;
+        *prev = entry;
+    }
+
+    return entry;
+}
+
+void flecs_script_for_track_component(
+    ecs_script_for_entry_t *entry,
+    ecs_id_t component)
+{
+    ecs_script_for_component_t *components = ecs_vec_first(&entry->components);
+    int32_t i, count = ecs_vec_count(&entry->components);
+    for (i = 0; i < count; i ++) {
+        if (components[i].component == component) {
+            components[i].visit = entry->eval_visit;
+            return;
+        }
+    }
+
+    ecs_script_for_component_t *elem = ecs_vec_append_t(
+        NULL, &entry->components, ecs_script_for_component_t);
+    elem->component = component;
+    elem->visit = entry->eval_visit;
+}
+
+#endif

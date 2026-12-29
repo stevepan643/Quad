@@ -1,0 +1,111 @@
+/**
+ * @file addons/json/serialize_entity.c
+ * @brief Serialize single entity.
+ */
+
+#include "json.h"
+
+#ifdef FLECS_JSON
+
+int flecs_entity_to_json_buf(
+    const ecs_world_t *world,
+    ecs_entity_t entity,
+    ecs_strbuf_t *buf,
+    const ecs_iter_to_json_desc_t *desc,
+    ecs_json_ser_ctx_t *ser_ctx)
+{
+    ecs_record_t *r = flecs_entities_get(world, entity);
+    if (!r || !r->table) {
+        ecs_strbuf_append(buf, "{\"name\":\"#%u\"}", (uint32_t)entity);
+        return 0;
+    }
+
+    /* Create iterator that's populated just with entity */
+    int32_t row = ECS_RECORD_TO_ROW(r->row);
+    ecs_iter_t it = {
+        .stage = ECS_CONST_CAST(ecs_world_t*, world),
+        .world = ECS_CONST_CAST(ecs_world_t*, world),
+        .table = r->table,
+        .offset = row,
+        .count = 1,
+        .entities = &ecs_table_entities(r->table)[row],
+        .field_count = 0
+    };
+
+    return flecs_json_serialize_iter_result(world, &it, buf, desc, ser_ctx);
+}
+
+int ecs_entity_to_json_buf(
+    ecs_world_t *stage,
+    ecs_entity_t entity,
+    ecs_strbuf_t *buf,
+    const ecs_entity_to_json_desc_t *desc)
+{
+    const ecs_world_t *world = ecs_get_world(stage);
+
+    if (!entity || !ecs_is_valid(world, entity)) {
+        return -1;
+    }
+
+    ecs_json_ser_ctx_t ser_ctx;
+    ecs_os_memset(&ser_ctx, 0, offsetof(ecs_json_ser_ctx_t, labels));
+
+    /* Initialize iterator parameters */
+    ecs_iter_to_json_desc_t iter_desc = {
+        .serialize_table = true,
+        .serialize_entity_ids =   desc ? desc->serialize_entity_id : false,
+        .serialize_values =       desc ? desc->serialize_values : true,
+        .serialize_builtin =       desc ? desc->serialize_builtin : false,
+        .serialize_doc =          desc ? desc->serialize_doc : false,
+        .serialize_matches =      desc ? desc->serialize_matches : false,
+        .serialize_refs =         desc ? desc->serialize_refs : 0,
+        .serialize_alerts =       desc ? desc->serialize_alerts : false,
+        .serialize_full_paths =   desc ? desc->serialize_full_paths : true,
+        .serialize_inherited =    desc ? desc->serialize_inherited : false,
+        .serialize_type_info =    desc ? desc->serialize_type_info : false,
+        .component_filter =       desc ? desc->component_filter : NULL,
+        .pretty =                 desc ? desc->pretty : false,
+    };
+
+    ecs_strbuf_t type_info_mem, *type_info_buf = flecs_strbuf_init(&type_info_mem);
+    if (iter_desc.serialize_type_info) {
+        flecs_json_type_info_accum_init(&ser_ctx, type_info_buf, world);
+    }
+
+    int32_t start = ecs_strbuf_written(buf), list_sp = buf->list_sp;
+    ecs_strbuf_list_push(buf, "", ", ");
+
+    int result = flecs_entity_to_json_buf(
+        world, entity, buf, &iter_desc, &ser_ctx);
+
+    buf->list_sp = list_sp;
+
+    flecs_json_type_info_accum_fini(&ser_ctx, type_info_buf);
+
+    if (result) {
+        ecs_strbuf_reset(type_info_buf);
+        if (!start) {
+            ecs_strbuf_reset(buf);
+        }
+
+        buf->length = start;
+        return result;
+    }
+
+    flecs_json_assemble_output(
+        buf, start, ser_ctx.type_info_buf, iter_desc.pretty);
+
+    return 0;
+}
+
+char* ecs_entity_to_json(
+    ecs_world_t *world,
+    ecs_entity_t entity,
+    const ecs_entity_to_json_desc_t *desc)
+{
+    ecs_strbuf_t mem, *buf = flecs_strbuf_init(&mem);
+    return flecs_strbuf_finish(buf,
+        ecs_entity_to_json_buf(world, entity, buf, desc));
+}
+
+#endif

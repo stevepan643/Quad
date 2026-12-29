@@ -47,3 +47,8 @@ JoltPhysics:
     Version:    5.7.0
     License:    MIT
     Path:       vendor/JoltPhysics
+
+flecs:
+    Version:    4.2.0
+    License:    MIT
+    Path:       vendor/flecs

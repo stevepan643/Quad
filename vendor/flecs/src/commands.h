@@ -1,0 +1,178 @@
+/**
+ * @file commands.h
+ * @brief Command queue implementation.
+ */
+
+#ifndef FLECS_COMMANDS_H
+#define FLECS_COMMANDS_H
+
+/** Types for deferred operations */
+typedef enum ecs_cmd_kind_t {
+    EcsCmdClone,
+    EcsCmdBulkNew,
+    EcsCmdAdd,
+    EcsCmdRemove,   
+    EcsCmdSet,
+    EcsCmdEmplace,
+    EcsCmdEnsure,
+    EcsCmdModified,
+    EcsCmdPath,
+    EcsCmdDelete,
+    EcsCmdClear,
+    EcsCmdOnDeleteAction,
+    EcsCmdEnable,
+    EcsCmdDisable,
+    EcsCmdEvent,
+    EcsCmdScriptUpdate,
+    EcsCmdSkip
+} ecs_cmd_kind_t;
+
+typedef struct ecs_cmd_1_t {
+    void *value;                     /* Component value (used by set / ensure) */
+    const ecs_type_info_t *ti;       /* Type of value, if value has destructor */
+    ecs_size_t size;                 /* Size of value */
+    bool clone_value;                /* Clone entity with value (used for clone) */ 
+    bool force_delete;               /* Delete prefab tables (used for delete_with) */
+} ecs_cmd_1_t;
+
+typedef struct ecs_cmd_n_t {
+    ecs_entity_t *entities;  
+    int32_t count;
+} ecs_cmd_n_t;
+
+typedef struct ecs_cmd_path_t {
+    char *name;
+    int32_t next[2];
+} ecs_cmd_path_t;
+
+typedef struct ecs_cmd_t {
+    ecs_cmd_kind_t kind;             /* Command kind */
+    int32_t prev_for_entity;
+    ecs_id_t id;                     /* (Component) id */
+    ecs_entity_t entity;             /* Entity id */
+
+    union {
+        ecs_cmd_1_t _1;              /* Data for single entity operation */
+        ecs_cmd_n_t _n;              /* Data for multi entity operation */
+        ecs_cmd_path_t _path;
+    } is;
+
+    ecs_entity_t system;             /* System that enqueued the command */
+} ecs_cmd_t;
+
+/** Callback used to capture commands of a frame */
+typedef void (*ecs_on_commands_action_t)(
+    const ecs_stage_t *stage,
+    const ecs_vec_t *commands,
+    void *ctx);
+
+/* Initialize command queue data structure for stage. */
+void flecs_commands_init(    
+    ecs_stage_t *stage,
+    ecs_commands_t *cmd);
+
+/* Free command queue data structure for stage. */
+void flecs_commands_fini(
+    ecs_stage_t *stage,
+    ecs_commands_t *cmd);
+
+bool flecs_is_deferred(
+    const ecs_stage_t *stage,
+    bool deferred);
+
+/* Begin deferring, or return whether already deferred. */
+bool flecs_defer_cmd(
+    ecs_stage_t *stage,
+    bool deferred);
+
+void flecs_commands_grow(
+    ecs_stage_t *stage);
+
+bool flecs_commands_flush(
+    ecs_world_t *world,
+    ecs_stage_t *stage);
+
+/* Purge command queue without executing commands. */
+void flecs_defer_purge(
+    ecs_stage_t *stage);
+
+bool flecs_defer_id(
+    ecs_stage_t *stage,
+    bool deferred,
+    ecs_cmd_kind_t kind,
+    ecs_entity_t entity,
+    ecs_id_t id);
+
+/* Insert clone command. */
+bool flecs_defer_clone(
+    ecs_stage_t *stage,
+    bool deferred,
+    ecs_entity_t entity,
+    ecs_entity_t src,
+    bool clone_value);
+
+/* Insert bulk_new command. */
+bool flecs_defer_bulk_new(
+    ecs_world_t *world,
+    ecs_stage_t *stage,
+    bool deferred,
+    int32_t count,
+    ecs_id_t id,
+    const ecs_entity_t **ids_out);
+
+/* Insert path command (sets entity path name). */
+void flecs_defer_path(
+    ecs_stage_t *stage,
+    ecs_entity_t parent,
+    ecs_entity_t entity,
+    const char *name);
+
+/* Insert delete_with/remove_all command. */
+bool flecs_defer_on_delete_action(
+    ecs_stage_t *stage,
+    bool deferred,
+    ecs_id_t id,
+    ecs_entity_t action,
+    bool force_delete);
+
+void* flecs_defer_emplace(
+    ecs_world_t *world,
+    ecs_stage_t *stage,
+    ecs_entity_t entity,
+    ecs_id_t id,
+    ecs_size_t size,
+    bool *is_new);
+
+void* flecs_defer_ensure(
+    ecs_world_t *world,
+    ecs_stage_t *stage,
+    ecs_entity_t entity,
+    ecs_id_t id,
+    ecs_size_t size);
+
+/* Insert set component command. */
+void* flecs_defer_set(
+    ecs_world_t *world,
+    ecs_stage_t *stage,
+    ecs_entity_t entity,
+    ecs_id_t id,
+    ecs_size_t size,
+    const void *value);
+
+void* flecs_defer_cpp_set(
+    ecs_world_t *world,
+    ecs_stage_t *stage,
+    ecs_entity_t entity,
+    ecs_id_t id,
+    ecs_size_t size);
+
+void flecs_enqueue_script_update(
+    ecs_stage_t *stage);
+
+/* Insert event command. */
+void flecs_enqueue(
+    ecs_world_t *world,
+    ecs_stage_t *stage,
+    ecs_event_desc_t *desc);
+ 
+#endif

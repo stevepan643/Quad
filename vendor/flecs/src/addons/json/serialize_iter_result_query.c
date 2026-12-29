@@ -1,0 +1,261 @@
+/**
+ * @file addons/json/serialize_iter_result_query.c
+ * @brief Serialize matched query data of result.
+ */
+
+#include "json.h"
+
+#ifdef FLECS_JSON
+
+static bool flecs_json_serialize_iter_result_is_set(
+    const ecs_iter_t *it,
+    ecs_strbuf_t *buf)
+{
+    if (!(it->flags & EcsIterHasCondSet)) {
+        return false;
+    }
+
+    flecs_json_memberl(buf, "is_set");
+    flecs_json_array_push(buf);
+
+    int8_t i, count = it->field_count;
+    for (i = 0; i < count; i ++) {
+        ecs_strbuf_list_next(buf);
+        flecs_json_bool(buf, ecs_field_is_set(it, i));
+    }
+
+    flecs_json_array_pop(buf);
+
+    return true;
+}
+
+static bool flecs_json_serialize_iter_result_ids(
+    const ecs_iter_t *it,
+    ecs_strbuf_t *buf)
+{
+    const ecs_query_t *q = it->query;
+    if (!q) {
+        return false;
+    }
+
+    ecs_world_t *world = it->world;
+    int16_t f, field_count = flecs_ito(int16_t, it->field_count);
+    ecs_termset_t field_mask = (ecs_termset_t)((1llu << field_count) - 1);
+
+    if (q->static_id_fields == field_mask) {
+        /* All matched ids are static, nothing to serialize */
+        return false;
+    }
+
+    flecs_json_memberl(buf, "ids");
+    flecs_json_array_push(buf);
+
+    for (f = 0; f < field_count; f ++) {
+        ecs_termset_t field_bit = (ecs_termset_t)(1llu << f);
+        if (!(it->set_fields & field_bit) || (q->static_id_fields & field_bit)) {
+            ecs_strbuf_list_appendlit(buf, "0");
+            continue;
+        }
+
+        flecs_json_next(buf);
+        flecs_json_id(buf, world, it->ids[f]);
+    }
+
+    flecs_json_array_pop(buf);
+
+    return true;
+}
+
+static bool flecs_json_serialize_iter_result_sources(
+    const ecs_iter_t *it,
+    ecs_strbuf_t *buf)
+{
+    ecs_world_t *world = it->world;
+    int32_t f, field_count = it->sources ? it->field_count : 0;
+
+    for (f = 0; f < field_count; f ++) {
+        if (it->sources[f]) {
+            break;
+        }
+    }
+
+    if (f == field_count) {
+        /* All fields are matched on $this */
+        return false;
+    }
+
+    flecs_json_memberl(buf, "sources");
+    flecs_json_array_push(buf);
+
+    for (f = 0; f < field_count; f ++) {
+        ecs_termset_t field_bit = (ecs_termset_t)(1llu << f);
+        if (!(it->set_fields & field_bit) || !it->sources[f]) {
+            ecs_strbuf_list_appendlit(buf, "0");
+            continue;
+        }
+
+        flecs_json_next(buf);
+        flecs_json_path(buf, world, it->sources[f]);
+    }
+
+    flecs_json_array_pop(buf);
+
+    return true;
+}
+
+static bool flecs_json_serialize_common_for_table(
+    const ecs_world_t *world,
+    const ecs_iter_t *it,
+    ecs_strbuf_t *buf,
+    const ecs_iter_to_json_desc_t *desc)
+{
+    bool has_vars = flecs_json_serialize_vars(world, it, buf, desc);
+    bool result = false;
+    if (!desc || desc->serialize_fields) {
+        if (has_vars) {
+            ecs_strbuf_appendch(buf, ',');
+        } else {
+            flecs_json_next(buf);
+        }
+
+        ecs_strbuf_appendlit(buf, "\"fields\":");
+        flecs_json_object_push(buf);
+        result |= flecs_json_serialize_iter_result_is_set(it, buf);
+        result |= flecs_json_serialize_iter_result_ids(it, buf);
+        result |= flecs_json_serialize_iter_result_sources(it, buf);
+        buf->list_sp --;
+    }
+
+    return result;
+}
+
+static int flecs_json_serialize_iter_result_field_values(
+    const ecs_world_t *world, 
+    const ecs_iter_t *it, 
+    int32_t i,
+    ecs_strbuf_t *buf,
+    ecs_json_ser_ctx_t *ser_ctx)
+{
+    int8_t f, field_count = it->field_count;
+    if (!field_count) {
+        return 0;
+    }
+
+    ecs_strbuf_appendlit(buf, "\"values\":");
+    flecs_json_array_push(buf);
+
+    ecs_termset_t fields = it->set_fields;
+    if (it->query) {
+        fields &= it->query->data_fields;
+    }
+
+    ecs_termset_t row_fields = it->row_fields;
+
+    for (f = 0; f < field_count; f ++) {
+        ecs_termset_t field_bit = (ecs_termset_t)(1llu << f);
+        ecs_json_value_ser_ctx_t *value_ctx = flecs_json_value_ctx(ser_ctx, f);
+        void *ptr = NULL;
+        if (fields & field_bit) {
+            size_t size = flecs_itosize(it->sizes[f]);
+            if (flecs_json_serialize_get_value_ctx(
+                world, it->ids[f], value_ctx))
+            {
+                ptr = (row_fields & field_bit)
+                    ? ecs_field_at_w_size(it, size, f, i)
+                    : ecs_base_field_w_size(it, size, f);
+                if (ptr && !(row_fields & field_bit) && !it->sources[f]) {
+                    ptr = ECS_ELEM(ptr,
+                        flecs_uto(ecs_size_t, ecs_field_stride(it, f)), i);
+                }
+            }
+
+            flecs_json_accum_type_info(world, value_ctx->ti, ser_ctx);
+        }
+
+        flecs_json_next(buf);
+        if (!ptr) {
+            ecs_strbuf_appendlit(buf, "0");
+        } else if (flecs_json_ser_ctx_value(
+            world, value_ctx, ptr, buf, it->count > 1))
+        {
+            return -1;
+        }
+    }
+
+    flecs_json_array_pop(buf);
+
+    return 0;
+}
+
+int flecs_json_serialize_iter_result_query(
+    const ecs_world_t *world, 
+    const ecs_iter_t *it, 
+    ecs_strbuf_t *buf,
+    ecs_json_ser_ctx_t *ser_ctx,
+    const ecs_iter_to_json_desc_t *desc,
+    int32_t count,
+    bool has_this,
+    const ecs_json_this_data_t *this_data)
+{
+    /* Serialize tags, pairs, vars once, since they're the same for each row */
+    char *common_data = NULL;
+    bool common_field_data = false;
+    int32_t i, common_data_len = 0;
+    const ecs_query_t *q = it->query;
+    bool has_values = (!desc || desc->serialize_values) && it->field_count &&
+        !(it->flags & EcsIterNoData) && (!q || q->data_fields);
+    for (i = 0; has_values && it->count > 1 && i < it->field_count; i ++) {
+        flecs_json_value_ctx(ser_ctx, i)->ptr = NULL;
+    }
+
+    for (i = 0; i < count; i ++) {
+        if (has_this) {
+            if (!flecs_json_serialize_iter_this(
+                it, this_data, i, buf, desc, ser_ctx))
+            {
+                continue;
+            }
+        } else {
+            flecs_json_next(buf);
+            flecs_json_object_push(buf);
+        }
+
+        if (common_data) {
+            ecs_strbuf_appendstrn(buf, common_data, common_data_len);
+        } else {
+            int32_t start = buf->length;
+            common_field_data = flecs_json_serialize_common_for_table(
+                world, it, buf, desc);
+            common_data_len = buf->length - start;
+            if (count > 1 && common_data_len) {
+                common_data = ecs_os_memdup(
+                    &buf->content[start], common_data_len);
+            }
+        }
+
+        if (!desc || desc->serialize_fields) {
+            if (has_values) {
+                if (common_field_data) {
+                    flecs_json_next(buf);
+                }
+
+                if (flecs_json_serialize_iter_result_field_values(
+                    world, it, i, buf, ser_ctx))
+                {
+                    ecs_os_free(common_data);
+                    return -1;
+                }
+            }
+
+            ecs_strbuf_appendstr(buf, "}"); /* end "fields" */
+        }
+
+        flecs_json_object_pop(buf);
+    }
+
+    ecs_os_free(common_data);
+
+    return 0;
+}
+
+#endif

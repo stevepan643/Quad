@@ -1,0 +1,525 @@
+/**
+ * @file addons/json/serialize_iter_result.c
+ * @brief Serialize iterator result to JSON.
+ */
+
+#include "json.h"
+
+#ifdef FLECS_JSON
+
+static bool flecs_json_skip_variable(
+    const char *name)
+{
+    return !name || name[0] == '_' || !ecs_os_strcmp(name, "this");
+}
+
+bool flecs_json_serialize_vars(
+    const ecs_world_t *world,
+    const ecs_iter_t *it,
+    ecs_strbuf_t *buf,
+    const ecs_iter_to_json_desc_t *desc)
+{
+    if (!it->query) {
+        return 0;
+    }
+
+    char **variable_names = it->query->vars;
+    int32_t var_count = it->query->var_count;
+    int32_t actual_count = 0;
+
+    for (int i = 1; i < var_count; i ++) {
+        const char *var_name = variable_names[i];
+        if (flecs_json_skip_variable(var_name)) continue;
+
+        ecs_entity_t var = ecs_iter_get_vars(it)[i].entity;
+        if (!var) {
+            /* Can't happen, but not the place of the serializer to complain */
+            continue;
+        }
+
+        if (!actual_count) {
+            flecs_json_memberl(buf, "vars");
+            flecs_json_object_push(buf);
+            actual_count ++;
+        }
+
+        flecs_json_member(buf, var_name);
+        flecs_json_path_or_label(buf, world, var, 
+            desc ? desc->serialize_full_paths : true);
+    }
+
+    if (actual_count) {
+        flecs_json_object_pop(buf);
+    }
+
+    return actual_count != 0;
+}
+
+int flecs_json_serialize_matches(
+    const ecs_world_t *world,
+    ecs_strbuf_t *buf,
+    ecs_entity_t entity)
+{
+    flecs_json_memberl(buf, "matches");
+    flecs_json_array_push(buf);
+
+    ecs_component_record_t *cr = flecs_components_get(world, 
+        ecs_pair_t(EcsPoly, EcsQuery));
+
+    if (cr) {
+        ecs_table_cache_iter_t it;
+        if (flecs_table_cache_iter((ecs_table_cache_t*)cr, &it, EcsTableNotEmpty)) {
+            const ecs_table_cache_elem_t *elem;
+            while ((elem = flecs_table_cache_next(&it))) {
+                ecs_table_t *table = elem->table;
+                EcsPoly *queries = ecs_table_get_column(table, elem->column, 0);
+
+                const ecs_entity_t *entities = ecs_table_entities(table);
+                int32_t i, count = ecs_table_count(table);
+                for (i = 0; i < count; i ++) {
+                    ecs_query_t *q = queries[i].poly;
+                    if (!q) {
+                        continue;
+                    }
+
+                    ecs_assert(flecs_poly_is(q, ecs_query_t), 
+                        ECS_INTERNAL_ERROR, NULL);
+
+                    if (!(q->flags & EcsQueryMatchThis)) {
+                        continue;
+                    }
+
+                    ecs_iter_t qit = ecs_query_iter(world, q);
+                    if (!ecs_iter_get_vars(&qit)) {
+                        ecs_iter_fini(&qit);
+                        continue;
+                    }
+
+                    ecs_iter_set_var(&qit, 0, entity);
+                    if (ecs_iter_is_true(&qit)) {
+                        flecs_json_next(buf);
+                        flecs_json_path(buf, world, entities[i]);
+                    }
+                }
+            }
+        }
+    }
+
+    flecs_json_array_pop(buf);
+    
+    return 0;
+}
+
+static int flecs_json_serialize_refs_cr(
+    const ecs_world_t *world,
+    ecs_strbuf_t *buf,
+    ecs_component_record_t *cr)
+{
+    flecs_json_next(buf);
+    flecs_json_id_str(buf, world, ecs_pair_first(world, cr->id));
+    ecs_strbuf_appendch(buf, ':');
+    flecs_json_array_push(buf);
+
+    ecs_table_cache_iter_t it;
+    if (cr && flecs_table_cache_iter((ecs_table_cache_t*)cr, &it, EcsTableEmpty|EcsTableNotEmpty)) {
+        const ecs_table_cache_elem_t *elem;
+        while ((elem = flecs_table_cache_next(&it))) {
+            ecs_table_t *table = elem->table;
+            const ecs_entity_t *entities = ecs_table_entities(table);
+            int32_t i, count = ecs_table_count(table);
+            for (i = 0; i < count; i ++) {
+                ecs_entity_t e = entities[i];
+                flecs_json_next(buf);
+                flecs_json_path(buf, world, e);
+            }
+        }
+    }
+
+    flecs_json_array_pop(buf);
+
+    return 0;
+}
+
+int flecs_json_serialize_refs(
+    const ecs_world_t *world,
+    ecs_strbuf_t *buf,
+    ecs_entity_t entity,
+    ecs_entity_t relationship)
+{
+    flecs_json_memberl(buf, "refs");
+    flecs_json_object_push(buf);
+
+    ecs_component_record_t *cr = flecs_components_get(world, 
+        ecs_pair(relationship, entity));
+
+    if (cr) {
+        if (relationship == EcsWildcard) {
+            ecs_component_record_t *cur = cr;
+            while ((cur = flecs_component_second_next(cur))) {
+                flecs_json_serialize_refs_cr(world, buf, cur);
+            }
+        } else {
+            flecs_json_serialize_refs_cr(world, buf, cr);
+        }
+    }
+
+    flecs_json_object_pop(buf);
+    
+    return 0;
+}
+
+#ifdef FLECS_ALERTS
+static int flecs_json_serialize_entity_alerts(
+    const ecs_world_t *world,
+    ecs_strbuf_t *buf,
+    ecs_entity_t entity,
+    const EcsAlertsActive *alerts,
+    bool self)
+{
+    ecs_assert(alerts != NULL, ECS_INTERNAL_ERROR, NULL);
+
+    ecs_map_iter_t it = ecs_map_iter(&alerts->alerts);
+    while (ecs_map_next(&it)) {
+        flecs_json_next(buf);
+        flecs_json_object_push(buf);
+        ecs_entity_t ai = ecs_map_value(&it);
+        flecs_json_memberl(buf, "alert");
+        flecs_json_path(buf, world, ai);
+
+        ecs_entity_t severity_id = ecs_get_target(
+            world, ai, ecs_id(EcsAlert), 0);
+        const char *severity = ecs_get_name(world, severity_id);
+
+        const EcsAlertInstance *alert = ecs_get(
+            world, ai, EcsAlertInstance);
+        if (alert) {
+            if (alert->message) {
+                flecs_json_memberl(buf, "message");
+                flecs_json_string_escape_ctrl(buf, alert->message);
+            }
+
+            flecs_json_memberl(buf, "severity");
+            flecs_json_string_escape_ctrl(buf, severity);
+            
+            if (!self) {
+                flecs_json_memberl(buf, "path");
+                flecs_json_path(buf, world, entity);
+            }
+        }
+
+        flecs_json_object_pop(buf);
+    }
+
+    return 0;
+}
+
+static int flecs_json_serialize_children_alerts(
+    const ecs_world_t *world,
+    ecs_strbuf_t *buf,
+    ecs_entity_t entity)
+{
+    ecs_iter_t it = ecs_children(world, entity);
+    while (ecs_children_next(&it)) {
+        int32_t i;
+        for (i = 0; i < it.count; i ++) {
+            ecs_entity_t child = it.entities[i];
+            const EcsAlertsActive *alerts = ecs_get(
+                world, child, EcsAlertsActive);
+            if (alerts) {
+                if (flecs_json_serialize_entity_alerts(
+                    world, buf, child, alerts, false))
+                {
+                    return -1;
+                }
+            }
+
+            ecs_record_t *r = flecs_entities_get(world, child);
+            if (r->row & EcsEntityIsTraversable) {
+                if (flecs_json_serialize_children_alerts(
+                    world, buf, child))
+                {
+                    return -1;
+                }
+            }
+        }
+    }
+
+    return 0;
+}
+#endif
+
+int flecs_json_serialize_alerts(
+    const ecs_world_t *world,
+    ecs_strbuf_t *buf,
+    ecs_entity_t entity)
+{
+    (void)world;
+    (void)buf;
+    (void)entity;
+
+#ifdef FLECS_ALERTS
+    if (!ecs_id(EcsAlertsActive)) {
+        return 0; /* Alert module not imported */
+    }
+
+    flecs_json_memberl(buf, "alerts");
+    flecs_json_array_push(buf);
+    const EcsAlertsActive *alerts = ecs_get(world, entity, EcsAlertsActive);
+    if (alerts) {
+        flecs_json_serialize_entity_alerts(world, buf, entity, alerts, true);
+    }
+
+    flecs_json_serialize_children_alerts(world, buf, entity);
+    flecs_json_array_pop(buf);
+#endif
+    return 0;
+}
+
+bool flecs_json_serialize_get_value_ctx(
+    const ecs_world_t *world,
+    ecs_id_t id,
+    ecs_json_value_ser_ctx_t *ctx)
+{
+    if (!id) {
+        return false;
+    }
+
+    if (ctx->label.id != id) {
+        const ecs_type_info_t *ti = ecs_get_type_info(world, id);
+        *ctx = (ecs_json_value_ser_ctx_t){ .label.id = id, .ti = ti, .ser =
+            ti ? ecs_get(world, ti->component, EcsTypeSerializer) : NULL };
+    }
+
+    return ctx->ser != NULL;
+}
+
+bool flecs_json_serialize_iter_this(
+    const ecs_iter_t *it,
+    const ecs_json_this_data_t *this_data,
+    int32_t row,
+    ecs_strbuf_t *buf,
+    const ecs_iter_to_json_desc_t *desc,
+    ecs_json_ser_ctx_t *ser_ctx)
+{
+    ecs_assert(row < it->count, ECS_INTERNAL_ERROR, NULL);
+    ecs_world_t *world = it->world;
+
+    ecs_assert(this_data != NULL, ECS_INTERNAL_ERROR, NULL);
+    ecs_assert(this_data->ids != NULL, ECS_INTERNAL_ERROR, NULL);
+    ecs_entity_t e = this_data->ids[row];
+    ecs_assert(e != 0, ECS_INTERNAL_ERROR, NULL);
+
+    /* Skip entity if it already has been serialized */
+    if (!flecs_json_mark_serialized(e, ser_ctx)) {
+        return false;
+    }
+
+    /* Serialize parent first. Only necessary if this is a table with Parent
+     * component, as this will have been done at the table level for fragmenting
+     * relationships. */
+    ecs_entity_t parent = this_data->parents ? this_data->parents[row].value : 0;
+    if (parent && ecs_map_is_init(&ser_ctx->serialized) &&
+        !ecs_map_get(&ser_ctx->serialized, parent))
+    {
+        flecs_entity_to_json_buf(world, parent, buf, desc, ser_ctx);
+    }
+
+    flecs_json_next(buf);
+    flecs_json_object_push(buf);
+
+    parent = this_data->parent ? this_data->parent : parent;
+    if (parent) {
+        flecs_json_next(buf);
+        ecs_json_label_t *label = &ser_ctx->parent;
+        if (parent == label->id) {
+            flecs_strbuf_append_copy(buf, label->start, label->len);
+        } else {
+            int32_t start = buf->length;
+            ecs_strbuf_appendlit(buf, "\"parent\":");
+            flecs_json_path(buf, world, parent);
+            *label = (ecs_json_label_t){ parent, start, buf->length - start };
+        }
+    }
+
+    flecs_json_memberl(buf, "name");
+    if (this_data->names) {
+        if (this_data->table) {
+            flecs_json_string_escape_ctrl(buf, this_data->names[row].value);
+        }
+    } else {
+        bool name_set = false;
+        if (!this_data->table) {
+            const char *name = ecs_get_name(world, e);
+            if (name) {
+                flecs_json_string_escape_ctrl(buf, name);
+                name_set = true;
+            }
+        }
+
+        if (!name_set) {
+            ecs_strbuf_appendlit(buf, "\"#");
+            ecs_strbuf_appendint(buf, flecs_uto(int64_t, 
+                (uint32_t)it->entities[row]));
+            ecs_strbuf_appendlit(buf, "\"");
+        }
+    }
+
+    if (desc && desc->serialize_entity_ids) {
+        flecs_json_memberl(buf, "id");
+        flecs_json_u32(buf, (uint32_t)e);
+        if (e != (uint32_t)e) {
+            flecs_json_memberl(buf, "version");
+            flecs_json_u32(buf, (uint32_t)(e >> 32));
+        }
+    }
+
+#ifdef FLECS_DOC
+    if (desc && desc->serialize_doc) {
+        flecs_json_memberl(buf, "doc");
+        flecs_json_object_push(buf);
+        if (this_data->label) {
+            flecs_json_memberl(buf, "label");
+            flecs_json_string_escape_ctrl(buf, this_data->label[row].value);
+        } else {
+            flecs_json_memberl(buf, "label");
+            if (this_data->names) {
+                flecs_json_string_escape_ctrl(buf, this_data->names[row].value);
+            } else {
+                ecs_strbuf_appendlit(buf, "\"#");
+                ecs_strbuf_appendint(buf, flecs_uto(int64_t, 
+                    (uint32_t)it->entities[row]));
+                ecs_strbuf_appendlit(buf, "\"");
+            }
+        }
+
+        if (this_data->brief) {
+            flecs_json_memberl(buf, "brief");
+            flecs_json_string_escape_ctrl(buf, this_data->brief[row].value);
+        }
+
+        if (this_data->detail) {
+            flecs_json_memberl(buf, "detail");
+            flecs_json_string_escape_ctrl(buf, this_data->detail[row].value);
+        }
+
+        if (this_data->color) {
+            flecs_json_memberl(buf, "color");
+            flecs_json_string_escape_ctrl(buf, this_data->color[row].value);
+        }
+
+        if (this_data->link) {
+            flecs_json_memberl(buf, "link");
+            flecs_json_string_escape_ctrl(buf, this_data->link[row].value);
+        }
+
+        flecs_json_object_pop(buf);
+    }
+#endif
+
+    if (this_data->has_alerts) {
+        flecs_json_memberl(buf, "has_alerts");
+        flecs_json_true(buf);
+    }
+
+    return true;
+}
+
+int flecs_json_serialize_iter_result(
+    const ecs_world_t *world, 
+    const ecs_iter_t *it, 
+    ecs_strbuf_t *buf,
+    const ecs_iter_to_json_desc_t *desc,
+    ecs_json_ser_ctx_t *ser_ctx)
+{
+    ecs_json_this_data_t this_data = { .table = it->table };
+
+    int32_t count = it->count;
+    bool has_this = true;
+    if (!count) {
+        count = 1; /* Query without this variable */
+        has_this = false;
+    } else {
+        ecs_table_t *table = it->table;
+        if (table) {
+            ecs_assert((it->offset + it->count) <= ecs_table_count(table), 
+                ECS_INTERNAL_ERROR, NULL);
+            this_data.ids = &ecs_table_entities(table)[it->offset];
+
+            /* Get path to parent once for entire table */
+            if (table->flags & EcsTableHasChildOf) {
+                ecs_entity_t parent = ecs_pair_second(
+                    world, table->type.array[table->childof_index]);
+                this_data.parent = parent;
+
+                /* If matching a query check if we need to serialize the parent
+                 * of the table before its children. Don't do this if query 
+                 * isn't set, as that means that we're serializing a single
+                 * entity. */
+                if (ecs_map_is_init(&ser_ctx->serialized)) {
+                    if (flecs_json_should_serialize(parent, it, ser_ctx)) {
+                        if (flecs_entity_to_json_buf(
+                            world, parent, buf, desc, ser_ctx)) 
+                        {
+                            return -1;
+                        }
+                    }
+                }
+            }
+
+            /* Fetch name column once vs. calling ecs_get_name for each row */
+            if (table->flags & EcsTableHasName) {
+                this_data.names = ecs_table_get_column(
+                    table, table->name_column, it->offset);
+            }
+
+            /* Same for Parent column */
+            if (table->flags & EcsTableHasParent) {
+                this_data.parents = ecs_table_get_id(it->stage, it->table,
+                    ecs_id(EcsParent), it->offset);
+            }
+
+            /* Get entity labels */
+#ifdef FLECS_DOC
+            if (desc && desc->serialize_doc) {
+                this_data.label = ecs_table_get_id(it->stage, it->table,
+                    ecs_pair_t(EcsDocDescription, EcsName), it->offset);
+                this_data.brief = ecs_table_get_id(it->stage, it->table,
+                    ecs_pair_t(EcsDocDescription, EcsDocBrief), it->offset);
+                this_data.detail = ecs_table_get_id(it->stage, it->table,
+                    ecs_pair_t(EcsDocDescription, EcsDocDetail), it->offset);
+                this_data.color = ecs_table_get_id(it->stage, it->table,
+                    ecs_pair_t(EcsDocDescription, EcsDocColor), it->offset);
+                this_data.link = ecs_table_get_id(it->stage, it->table,
+                    ecs_pair_t(EcsDocDescription, EcsDocLink), it->offset);
+            }
+#endif
+
+#ifdef FLECS_ALERTS
+        if (it->table && (ecs_id(EcsAlertsActive) != 0)) {
+            /* Only add field if alerts addon is imported */
+            if (ecs_table_has_id(world, table, ecs_id(EcsAlertsActive))) {
+                this_data.has_alerts = true;
+            }
+        }
+#endif
+        } else {
+            this_data.ids = it->entities;
+        }
+    }
+
+    if (desc && desc->serialize_table) {
+        if (flecs_json_serialize_iter_result_table(world, it, buf, 
+            desc, ser_ctx, count, has_this, &this_data))
+        {
+            return -1;
+        }
+    } else if (flecs_json_serialize_iter_result_query(world, it, buf, ser_ctx,
+        desc, count, has_this, &this_data))
+    {
+        return -1;
+    }
+
+    return 0;
+}
+
+#endif

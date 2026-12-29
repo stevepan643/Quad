@@ -1,0 +1,478 @@
+/**
+ * @file component_actions.c
+ * @brief Logic executed after adding/removing a component.
+ * 
+ * After a component is added to an entity there can be additional things that
+ * need to be done, such as:
+ * 
+ * - Invoking hooks
+ * - Notifying observers
+ * - Updating sparse storage
+ * - Updating name lookup index
+ */
+
+#include "private_api.h"
+
+void flecs_invoke_hook(
+    ecs_world_t *world,
+    ecs_table_t *table,
+    ecs_table_t *other_table,
+    const ecs_component_record_t *cr,
+    int16_t column,
+    int32_t count,
+    int32_t row,
+    const ecs_entity_t *entities,
+    ecs_id_t id,
+    const ecs_type_info_t *ti,
+    ecs_entity_t event,
+    ecs_iter_action_t hook,
+    void *ptr)
+{
+
+    ecs_iter_t it = { .field_count = 1 };
+    it.entities = entities;
+
+    if (ptr) {
+        it.ptrs = &ptr;
+    }
+
+    const ecs_table_record_t *tr = NULL;
+    ecs_entity_t dummy_src = 0;
+
+    it.stage = ecs_get_stage(world, 0);
+    it.world = world;
+    it.table = table;
+    it.other_table = other_table;
+    it.trs = &tr;
+    it.columns = &column;
+    it.row_fields = !!(cr->flags & EcsIdSparse);
+    it.ref_fields = it.row_fields;
+    it.sizes = ECS_CONST_CAST(ecs_size_t*, &ti->size);
+    it.ids = &id;
+    it.sources = &dummy_src;
+    it.event = event;
+    it.event_id = id;
+    it.ctx = ti->hooks.ctx;
+    it.callback_ctx = ti->hooks.binding_ctx;
+    it.count = count;
+    it.offset = row;
+    it.flags = EcsIterIsValid;
+
+    ecs_table_t *lock_table = NULL;
+    if (event == EcsOnAdd || event == EcsOnRemove) {
+        lock_table = table;
+    }
+    (void)lock_table;
+
+    ECS_TABLE_LOCK(world, lock_table);
+    hook(&it);
+    ECS_TABLE_UNLOCK(world, lock_table);
+
+}
+
+FLECS_NOINLINE void flecs_invoke_replace_hook(
+    ecs_world_t *world,
+    ecs_table_t *table,
+    ecs_entity_t entity,
+    ecs_id_t id,
+    const void *old_ptr,
+    const void *new_ptr,
+    const ecs_type_info_t *ti)
+{
+    ecs_iter_t it = {
+        .world = world,
+        .stage = ecs_get_stage(world, 0),
+        .offset = 0, /* Don't set row because we don't want to offset ptrs */
+        .count = 1,
+        .entities = &entity,
+        .ptrs = (void*[]){
+            ECS_CONST_CAST(void*, old_ptr), ECS_CONST_CAST(void*, new_ptr) },
+        .trs = (const ecs_table_record_t*[]){ NULL, NULL },
+        .sizes = (ecs_size_t[]){ ti->size, ti->size },
+        .table = table,
+        .ids = (ecs_id_t[]){ id, id },
+        .sources = (ecs_entity_t[]){ 0, 0 },
+        .event_id = id,
+        .field_count = 2,
+        .flags = EcsIterIsValid,
+        .ctx = ti->hooks.ctx,
+        .callback_ctx = ti->hooks.binding_ctx
+    };
+
+    ECS_TABLE_LOCK(world, table);
+    ti->hooks.on_replace(&it);
+    ECS_TABLE_UNLOCK(world, table);
+}
+
+bool flecs_sparse_on_add(
+    ecs_world_t *world,
+    ecs_table_t *table,
+    int32_t row,
+    int32_t count,
+    const ecs_type_t *added,
+    ecs_id_t emplace_id)
+{
+    bool is_new = false;
+    bool construct_any = (emplace_id != EcsWildcard);
+    ecs_component_record_t *cr = NULL;
+
+    for (int32_t i = 0; i < added->count; i ++) {
+        ecs_id_t id = added->array[i];
+        cr = flecs_components_get(world, id);
+        if (cr && cr->flags & EcsIdSparse) {
+            flecs_component_sparse_insert(world, cr, table, row, count,
+                construct_any && (id != emplace_id), &is_new);
+        }
+    }
+
+    return is_new && (added->count > 1 ||
+        flecs_dont_fragment_should_emit(world, table, cr, EcsOnAdd));
+}
+
+static void flecs_sparse_on_remove(
+    ecs_world_t *world,
+    ecs_table_t *table,
+    ecs_table_t *other_table,
+    int32_t row,
+    int32_t count,
+    const ecs_type_t *removed)
+{
+    int32_t i;
+    for (i = 0; i < removed->count; i ++) {
+        ecs_id_t id = removed->array[i];
+        ecs_component_record_t *cr = flecs_components_get(world, id);
+        if (cr && cr->flags & EcsIdSparse) {
+            flecs_component_sparse_remove(
+                world, cr, table, other_table, row, count);
+        }
+    }
+}
+
+void flecs_dont_fragment_emit(
+    ecs_world_t *world,
+    ecs_entity_t event,
+    ecs_component_record_t *cr,
+    ecs_table_t *table,
+    ecs_table_t *other_table,
+    int32_t row)
+{
+    if (!flecs_dont_fragment_should_emit(world, table, cr, event) ||
+        !flecs_sparse_has(cr->sparse, ecs_table_entities(table)[row]))
+    {
+        return;
+    }
+
+    ecs_type_t type = { .count = 1, .array = &cr->id };
+    flecs_emit(world, world, &(ecs_event_desc_t) {
+        .event = event,
+        .ids = &type,
+        .table = table,
+        .other_table = other_table,
+        .offset = row,
+        .count = 1,
+        .observable = world,
+        .flags = event == EcsOnAdd ? EcsEventNoOnSet : 0
+    });
+}
+
+FLECS_NOINLINE void flecs_entity_remove_non_fragmenting(
+    ecs_world_t *world,
+    ecs_entity_t e,
+    ecs_record_t *r)
+{
+    ecs_dont_fragment_iter_t it = ECS_DONT_FRAGMENT_ITER(world);
+    ecs_component_record_t *cur;
+    while ((cur = flecs_dont_fragment_next(world, e, &it))) {
+        flecs_component_sparse_remove(
+            world, cur, r->table, r->table, ECS_RECORD_TO_ROW(r->row), 1);
+    }
+
+    r->row &= ~EcsEntityHasDontFragment;
+}
+
+static bool flecs_emit_up_notify(
+    const ecs_world_t *world,
+    const ecs_table_t *table,
+    int32_t row,
+    int32_t count,
+    ecs_flags32_t flags)
+{
+    return (flags & EcsTableHasUpNotify) &&
+        (table->flags & EcsTableHasTraversable) &&
+        ((count != 1) || (flecs_entities_get(world,
+            ecs_table_entities(table)[row])->row & EcsEntityIsTraversable));
+}
+
+static void flecs_actions_on_add_intern(
+    ecs_world_t *world,
+    ecs_table_t *table,
+    ecs_table_t *other_table,
+    int32_t row,
+    int32_t count,
+    const ecs_table_diff_t *diff,
+    ecs_flags32_t flags,
+    bool sparse,
+    ecs_id_t emplace_id)
+{
+    ecs_flags32_t diff_flags = diff->added_flags;
+    if (!diff_flags) {
+        return;
+    }
+
+    const ecs_type_t *added = &diff->added;
+
+    if (diff_flags & EcsTableEdgeReparent) {
+        flecs_reparent_name_index(world, table, other_table, row, count);
+        flecs_ordered_children_reparent(world, table, other_table, row, count);
+        flecs_non_fragmenting_childof_reparent(
+            world, table, other_table, row, count);
+    }
+
+    if (sparse && (diff_flags & EcsTableHasSparse)) {
+        if (flecs_sparse_on_add(
+            world, table, row, count, added, emplace_id))
+        {
+            diff_flags |= EcsTableHasOnAdd;
+        }
+    }
+
+    if ((diff_flags & EcsTableHasOnAdd) ||
+        flecs_emit_up_notify(world, table, row, count, diff_flags))
+    {
+        flecs_emit(world, world, &(ecs_event_desc_t){
+            .event = EcsOnAdd,
+            .ids = added,
+            .table = table,
+            .other_table = other_table,
+            .offset = row,
+            .count = count,
+            .observable = world,
+            .flags = flags | EcsEventNoParent
+        });
+    }
+}
+
+void flecs_actions_on_remove(
+    ecs_world_t *world,
+    ecs_table_t *table,
+    ecs_table_t *other_table,
+    int32_t row,
+    int32_t count,
+    const ecs_table_diff_t *diff)
+{
+    const ecs_type_t *removed = &diff->removed;
+    ecs_flags32_t diff_flags = diff->removed_flags;
+
+    if ((diff_flags & EcsTableHasOnRemove) ||
+        flecs_emit_up_notify(world, table, row, count, diff_flags))
+    {
+        flecs_emit(world, world, &(ecs_event_desc_t) {
+            .event = EcsOnRemove,
+            .ids = removed,
+            .table = table,
+            .other_table = other_table,
+            .offset = row,
+            .count = count,
+            .observable = world,
+            .flags = other_table ? 0 : EcsEventLifecycle
+        });
+    }
+
+    if (diff_flags & EcsTableHasSparse) {
+        flecs_sparse_on_remove(
+            world, table, other_table, row, count, removed);
+    }
+}
+
+void flecs_actions_new(
+    ecs_world_t *world,
+    ecs_table_t *table,
+    int32_t row,
+    int32_t count,
+    const ecs_table_diff_t *diff,
+    ecs_flags32_t flags,
+    bool sparse,
+    ecs_id_t emplace_id)
+{
+    flecs_actions_on_add_intern(world, table, NULL, row, count, diff, flags,
+        sparse, emplace_id);
+}
+
+void flecs_actions_move_add(
+    ecs_world_t *world,
+    ecs_table_t *table,
+    ecs_table_t *other_table,
+    int32_t row,
+    int32_t count,
+    const ecs_table_diff_t *diff,
+    ecs_flags32_t flags,
+    bool sparse,
+    ecs_id_t emplace_id)
+{
+    ecs_assert(diff != NULL, ECS_INTERNAL_ERROR, NULL);
+
+    if (!diff->added.count) {
+        return;
+    }
+
+    if (table->flags & EcsTableHasTraversable) {
+        flecs_emit_propagate_invalidate(world, table, row, count);
+    }
+
+    if (other_table &&
+        ((table->flags & ~other_table->flags) & EcsTableIsDisabled))
+    {
+        flecs_observer_table_disable(world, table, row, count, true);
+    }
+
+    flecs_actions_on_add_intern(world, table, other_table, row, count, diff,
+        flags, sparse, emplace_id);
+}
+
+void flecs_actions_move_remove(
+    ecs_world_t *world,
+    ecs_table_t *table,
+    ecs_table_t *other_table,
+    int32_t row,
+    int32_t count,
+    const ecs_table_diff_t *diff)
+{
+    ecs_assert(diff != NULL, ECS_INTERNAL_ERROR, NULL);
+    ecs_assert(count != 0, ECS_INTERNAL_ERROR, NULL);
+
+    /* other_table is NULL if entities are deleted */
+    ecs_flags32_t other_flags = other_table ? other_table->flags : 0;
+    ecs_flags32_t diff_flags = diff->removed_flags;
+    ecs_flags32_t table_flags = table->flags;
+    if ((table_flags & ~other_flags) & EcsTableIsDisabled) {
+        flecs_observer_table_disable(world, table, row, count, false);
+    }
+
+    if (!((table_flags & EcsTableRemoveActionFlags) | diff_flags)) {
+        return;
+    }
+
+    if (table != other_table && (table_flags & EcsTableHasParent)) {
+        flecs_non_fragmenting_childof_move(
+            world, other_table, table, row, count);
+    }
+
+    if (!diff->removed.count) {
+        return;
+    }
+
+    if (table_flags & EcsTableHasTraversable) {
+        flecs_emit_propagate_invalidate(world, table, row, count);
+    }
+
+    ecs_flags32_t unparent = (diff_flags & EcsTableEdgeReparent) |
+        (table_flags & EcsTableHasOrderedChildren);
+    if (!(unparent | diff_flags | (table_flags & EcsTableHasBuiltins))) {
+        return;
+    }
+
+    if (!(world->flags & EcsWorldQuit)) {
+        ecs_check(!(table_flags & EcsTableHasBuiltins),
+            ECS_INVALID_OPERATION,
+            "removing components from builtin entities is not allowed");
+    }
+
+    if (unparent && table != other_table &&
+        !(other_flags & EcsTableHasChildOf))
+    {
+        if (unparent & EcsTableEdgeReparent) {
+            flecs_unparent_name_index(world, table, other_table, row, count);
+            flecs_non_fragmenting_childof_unparent(world, table, row, count);
+        }
+
+        if (unparent & EcsTableHasOrderedChildren) {
+            flecs_ordered_entities_remove(world,
+                flecs_table_get_childof_cr(world, table),
+                &ecs_table_entities(table)[row], count);
+        }
+    }
+
+    if (diff_flags) {
+        flecs_actions_on_remove(
+            world, table, other_table, row, count, diff);
+    }
+
+error:
+    return;
+}
+
+FLECS_NOINLINE void flecs_notify_on_set(
+    ecs_world_t *world,
+    ecs_table_t *table,
+    int32_t row,
+    ecs_id_t id,
+    bool invoke_hook,
+    void *ptr)
+{
+    flecs_notify_on_set_w_cr(world, table, row, 1,
+        flecs_components_get(world, id), invoke_hook, ptr);
+}
+
+void flecs_notify_on_set_w_cr(
+    ecs_world_t *world,
+    ecs_table_t *table,
+    int32_t row,
+    int32_t count,
+    ecs_component_record_t *cr,
+    bool invoke_hook,
+    void *ptr)
+{
+    const ecs_entity_t *entities = &ecs_table_entities(table)[row];
+    ecs_assert(entities != NULL, ECS_INTERNAL_ERROR, NULL);
+    ecs_assert(row <= ecs_table_count(table), ECS_INTERNAL_ERROR, NULL);
+
+    ecs_assert(cr != NULL, ECS_INTERNAL_ERROR, NULL);
+    ecs_assert(cr->type_info != NULL, ECS_INTERNAL_ERROR, NULL);
+    ecs_id_t id = cr->id;
+    bool emit_on_set = (cr->flags & EcsIdDontFragment) &&
+        flecs_dont_fragment_should_emit(world, table, cr, EcsOnSet);
+    emit_on_set |= id == ecs_id(EcsParent) &&
+        flecs_emit_up_notify(world, table, row, count, table->flags);
+    const ecs_type_info_t *ti = cr->type_info;
+
+    ecs_on_validate_t on_validate = ti->hooks.on_validate;
+    if (on_validate) {
+        if (!ptr) {
+            ptr = flecs_get_component(world, table, row, cr);
+        }
+
+        if (!on_validate(world, entities[0], ptr)) {
+            return;
+        }
+    }
+
+    if (invoke_hook) {
+        ecs_iter_action_t on_set = ti->hooks.on_set;
+        if (on_set) {
+            int16_t column = -1;
+            if (!(cr->flags & EcsIdSparse)) {
+                column = id < FLECS_HI_COMPONENT_ID
+                    ? flecs_ito(int16_t, table->component_map[id] - 1)
+                    : flecs_component_get_table(cr, table)->column;
+                ecs_assert(column >= 0, ECS_INTERNAL_ERROR, NULL);
+            }
+
+            flecs_invoke_hook(world, table, NULL, cr, column, count, row,
+                entities, id, ti, EcsOnSet, on_set, ptr);
+            ptr = NULL;
+        }
+    }
+
+    if ((emit_on_set || table->flags & EcsTableHasOnSet)) {
+        ecs_type_t ids = { .array = &id, .count = 1 };
+        flecs_emit(world, world, &(ecs_event_desc_t) {
+            .event = EcsOnSet,
+            .ids = &ids,
+            .table = table,
+            .offset = row,
+            .count = count,
+            .observable = world,
+            .set_ptr = ptr
+        });
+    }
+}
