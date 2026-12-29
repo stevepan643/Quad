@@ -1,3 +1,12 @@
+/*
+ * game_test.c
+ *
+ * Copyright (c) 2026 Steve Pan
+ * SPDX-License-Identifier: MIT
+ *
+ * This file is part of Quad.
+ * Created at 12/29/2026
+ */
 #include "game/g_game.h"
 #include "render/r_mesh.h"
 #include "render/r_shader.h"

@@ -14,11 +14,7 @@ add_subdirectory(vendor/stb)
 add_subdirectory(vendor/joltc)
 add_subdirectory(vendor/flecs)
 
-include_directories(Quad src)
-
-add_executable(Quad
-        src/main.c
-
+add_library(QuadCore STATIC
         src/render/r_mesh.c
         src/render/r_shader.c
         src/render/r_texture.c
@@ -39,4 +35,11 @@ add_executable(Quad
         src/physics/p_aabb.c
 )
 
-target_link_libraries(Quad PUBLIC glfw glad cglm tinyobjloader_c miniaudio uthash cgltf stb joltc flecs)
+target_include_directories(QuadCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_link_libraries(QuadCore PUBLIC glfw glad cglm tinyobjloader_c miniaudio uthash cgltf stb joltc flecs)
+
+enable_testing()
+option(QUAD_BUILD_TESTS "Build Quad tests" ON)
+if (QUAD_BUILD_TESTS)
+    add_subdirectory(test)
+endif()
