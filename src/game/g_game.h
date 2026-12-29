@@ -19,7 +19,7 @@
 #include "g_input.h"
 #include "resource/re_manager.h"
 
-typedef struct {
+typedef struct Game {
     GLFWwindow *window;
     Camera camera;
 

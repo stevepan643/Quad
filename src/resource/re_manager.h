@@ -47,7 +47,7 @@ typedef struct { ShaderKey key;     uint64_t index; UT_hash_handle hh; } ShaderE
  * At present, CPU resources don't need to be frequently unloaded and reloaded,
  * so the table below is used as the Hash Entry's value.
  */
-typedef struct ResourceManager_ {
+typedef struct ResourceManager {
     CPUMesh *cpuMesh;
     size_t cpuMeshCount;
     size_t cpuMeshCapacity;
