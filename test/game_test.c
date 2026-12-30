@@ -51,8 +51,6 @@ LevelBlock k_levelBlocks[] = {
     { { 4.272f, 11.811f, -82.952f }, { 1.062f, 0.176f, 1.000f } },  // Cube.022
 };
 
-static const size_t k_checkpoints[] = { 16 };
-
 typedef struct {
     GPUMeshKey mesh;
     MaterialKey material;
@@ -79,9 +77,6 @@ typedef struct {
     SceneObject sight;
     SceneObject light;
     AABB cubeBounds;
-
-    vec3 respawnPosition;
-    int checkpointIndex;
 
     Game *game;
 } Scene;
@@ -201,14 +196,6 @@ static void resolvePlayerAABB(Player *p, const AABB *b, AABB *pbox) {
     }
 
     *pbox = playerAABB(p);
-}
-
-static void respawnPlayer(Game *game, Scene *scene, Player *p) {
-    glm_vec3_copy(scene->respawnPosition, p->position);
-    p->velocity[0] = p->velocity[1] = p->velocity[2] = 0.f;
-    p->onGround = false;
-
-    game->camera.pitch = 0.f;
 }
 
 static void makeSightMesh(CPUMesh *m) {
@@ -427,11 +414,6 @@ static void initScene(Scene *scene, ResourceManager *rm) {
         .onGround   = false,
         .halfHeight = 1.5f
     };
-
-    scene->respawnPosition[0] = 0.f;
-    scene->respawnPosition[1] = 3.f;
-    scene->respawnPosition[2] = 0.f;
-    scene->checkpointIndex = -1;
 }
 
 static void freeScene(const Scene *scene) {
@@ -505,8 +487,8 @@ static void drawSight(Game *game, Scene *scene, const float width, const float h
     glDisable(GL_BLEND);
 }
 
-static void inLoop(Game *game, float dt, float time, InputState in, void *user) {
-    (void)game; (void)time; (void)in;
+static void inLoop(Game *game, float dt, float time, void *user) {
+    (void)game; (void)time;
     LayerStack *stack = user;
     updateLayerStack(stack, dt);
     drawLayerStack(stack);
@@ -515,43 +497,8 @@ static void inLoop(Game *game, float dt, float time, InputState in, void *user) 
 static void physicsUpdate(Layer *self, float delta) {
     Scene *scene = self->user;
     Game *game = scene->game;
-    InputState in = game->inputState;
     Player *p = &scene->player;
 
-    vec3 forward = { cosf(game->camera.yaw), 0.f, sinf(game->camera.yaw) };
-    glm_vec3_normalize(forward);
-    vec3 right;
-    glm_vec3_cross(forward, (vec3){0.f, 1.f, 0.f}, right);
-    glm_vec3_normalize(right);
-
-    vec3 wish = {0.f, 0.f, 0.f};
-    if (in & KEY_W) glm_vec3_add(wish, forward, wish);
-    if (in & KEY_S) glm_vec3_sub(wish, forward, wish);
-    if (in & KEY_D) glm_vec3_add(wish, right, wish);
-    if (in & KEY_A) glm_vec3_sub(wish, right, wish);
-
-    float wl = glm_vec3_norm(wish);
-    if (wl > 0.f) glm_vec3_scale(wish, 1.f / wl, wish);
-
-    const float maxSpeed = 5.f;
-    const float k = 8.f;
-    float alpha = 1.f - expf(-k * delta);
-
-    vec3 targetVel;
-    glm_vec3_scale(wish, maxSpeed, targetVel);
-
-    vec3 horizVel = { p->velocity[0], 0.f, p->velocity[2] };
-    glm_vec3_lerp(horizVel, targetVel, alpha, horizVel);
-    p->velocity[0] = horizVel[0];
-    p->velocity[2] = horizVel[2];
-
-    p->position[0] += p->velocity[0] * 1.5f * delta;
-    p->position[2] += p->velocity[2] * 1.5f * delta;
-
-    p->velocity[1] -= 9.8f * delta;
-    p->position[1] += p->velocity[1] * delta;
-
-    p->onGround = false;
     AABB pbox = playerAABB(p);
 
     for (size_t i = 0; i < scene->objectCount; i++) {
@@ -560,29 +507,11 @@ static void physicsUpdate(Layer *self, float delta) {
             resolvePlayerAABB(p, &aabb, &pbox);
         }
     }
-
-    bool jumpDown = (in & KEY_SPACE) != 0;
+    bool jumpDown = game->cursorCaptured &&
+                    game->input.keys[QUAD_KEY_SPACE].pressed;
     if (jumpDown && p->onGround) {
         p->velocity[1] = 5.f;
         p->onGround = false;
-    }
-
-    for (size_t size = 0; size < sizeof(k_checkpoints) / sizeof(k_checkpoints[0]); size++) {
-        const size_t idx = k_checkpoints[size];
-        if ((int)idx <= scene->checkpointIndex) continue;
-
-        AABB box =
-            makeAABBFromAABBWithModel(scene->cubeBounds, scene->objects[idx].model);
-
-        AABB trigger = box;
-        trigger.max[1] += p->halfHeight * 2.f;
-
-        if (aabbOverlap(&pbox, &trigger)) {
-            scene->checkpointIndex = (int)idx;
-            scene->respawnPosition[0] = (box.min[0] + box.max[0]) * 0.5f;
-            scene->respawnPosition[1] = box.max[1] + p->halfHeight;
-            scene->respawnPosition[2] = (box.min[2] + box.max[2]) * 0.5f;
-        }
     }
 }
 
@@ -610,6 +539,69 @@ static void renderDraw(Layer *self) {
     drawSight(game, scene, (float)game->width, (float)game->height);
 }
 
+static void playerUpdate(Layer *self, float delta) {
+    Scene *scene = self->user;
+    Game *game = scene->game;
+    Player *p = &scene->player;
+
+    vec3 forward = { cosf(game->camera.yaw), 0.f, sinf(game->camera.yaw) };
+    glm_vec3_normalize(forward);
+    vec3 right;
+    glm_vec3_cross(forward, (vec3){0.f, 1.f, 0.f}, right);
+    glm_vec3_normalize(right);
+
+    vec3 wish = {0.f, 0.f, 0.f};
+    if (game->cursorCaptured) {
+        if (game->input.keys[QUAD_KEY_W].held) glm_vec3_add(wish, forward, wish);
+        if (game->input.keys[QUAD_KEY_S].held) glm_vec3_sub(wish, forward, wish);
+        if (game->input.keys[QUAD_KEY_D].held) glm_vec3_add(wish, right, wish);
+        if (game->input.keys[QUAD_KEY_A].held) glm_vec3_sub(wish, right, wish);
+    }
+
+    float wl = glm_vec3_norm(wish);
+    if (wl > 0.f) glm_vec3_scale(wish, 1.f / wl, wish);
+
+    const float maxSpeed = 5.f;
+    const float k = 8.f;
+    float alpha = 1.f - expf(-k * delta);
+
+    vec3 targetVel;
+    glm_vec3_scale(wish, maxSpeed, targetVel);
+
+    vec3 horizVel = { p->velocity[0], 0.f, p->velocity[2] };
+    glm_vec3_lerp(horizVel, targetVel, alpha, horizVel);
+    p->velocity[0] = horizVel[0];
+    p->velocity[2] = horizVel[2];
+
+    p->position[0] += p->velocity[0] * 1.5f * delta;
+    p->position[2] += p->velocity[2] * 1.5f * delta;
+
+    p->velocity[1] -= 9.8f * delta;
+    p->position[1] += p->velocity[1] * delta;
+
+    p->onGround = false;
+}
+static Result cursorJoin(Layer *self) {
+    setCursorCaptured(self->user, true);
+    return RESULT_OK;
+}
+
+static void cursorUpdate(Layer *self, float delta) {
+    (void)delta;
+    Game *game = self->user;
+
+    if (game->input.keys[QUAD_KEY_ESC].pressed)
+        setCursorCaptured(game, !game->cursorCaptured);
+
+    if (!game->cursorCaptured) return;
+
+    game->camera.yaw   += game->input.mouseDelta[0] * 0.002f;
+    game->camera.pitch += game->input.mouseDelta[1] * 0.002f;
+
+    if (game->camera.pitch >  1.55f) game->camera.pitch =  1.55f;
+    if (game->camera.pitch < -1.55f) game->camera.pitch = -1.55f;
+}
+
 int main(void) {
     Game game = {0};
     Scene scene = {0};
@@ -621,6 +613,16 @@ int main(void) {
 
     scene.game = &game;
     Layer layers[] = {
+        {
+            .name = "cursor",
+            .ops = { .join = cursorJoin, .update = cursorUpdate },
+            .user = &game,
+        },
+        {
+            .name = "player",
+            .ops = { .update = playerUpdate },
+            .user = &scene,
+        },
         {
             .name = "physics",
             .ops = { .update = physicsUpdate },
@@ -644,6 +646,7 @@ int main(void) {
 
     runGame(&game, inLoop, &stack);
 
+    destroyLayerStack(&stack);
     freeScene(&scene);
 
     endGame(&game);

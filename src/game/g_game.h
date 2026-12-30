@@ -19,13 +19,21 @@
 #include "g_input.h"
 #include "resource/re_manager.h"
 
+typedef uint8_t KeyEvents;
+enum { KEY_EV_PRESSED = 1u << 0, KEY_EV_RELEASED = 1u << 1 };
+
 typedef struct Game {
     GLFWwindow *window;
     Camera camera;
 
-    bool cursorCaptured;
-    InputState inputState;
-    MouseState mouseState;
+    Input input;
+    KeyEvents pending[QUAD_KEY_COUNT];
+    vec2  pendingMouseDelta;
+    vec2  pendingMousePosition;
+    float pendingWheel;
+    float lastMouseX, lastMouseY;
+    bool  hasMousePosition;
+    bool  cursorCaptured;
 
     int width, height;
 
@@ -35,6 +43,9 @@ typedef struct Game {
 void initGame(Game *game);
 void endGame(Game *game);
 
-void runGame(Game *game, void(*inLoop)(Game *game, float deltaTime, float time, InputState inputState, void *user), void *user);
+void runGame(Game *game, void(*inLoop)(Game *game, float deltaTime, float time, void *user), void *user);
+
+/* TODO: Move it to g_cursor */
+void setCursorCaptured(Game *game, bool captured);
 
 #endif //QUAD_G_GAME_H

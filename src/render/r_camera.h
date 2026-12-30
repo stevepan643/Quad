@@ -19,10 +19,6 @@ typedef struct {
     float yaw;
     float pitch;
 
-    bool  looking;
-    bool  firstMouse;
-    float lastMouseX, lastMouseY;
-
     float aspectRatio;
 } Camera;
 

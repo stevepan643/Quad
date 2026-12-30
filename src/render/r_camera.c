@@ -17,9 +17,6 @@ void initCamera(Camera *camera, vec3 position, float yaw, float pitch) {
     glm_vec3_copy(position, camera->position);
     camera->yaw   = yaw;
     camera->pitch = pitch;
-    camera->looking = false;
-    camera->firstMouse = true;
-    camera->lastMouseX = camera->lastMouseY = 0.f;
     camera->aspectRatio = 16.f / 9.f;
 }
 void updateCameraAspect(Camera *camera, float aspectRatio) {
