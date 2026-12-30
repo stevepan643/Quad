@@ -28,6 +28,7 @@ add_library(QuadCore STATIC
 
         src/game/g_game.c
         src/game/g_player.c
+        src/game/g_cursor.c
 
         src/core/u_file.c
         src/asset/u_obj.c

@@ -507,7 +507,7 @@ static void physicsUpdate(Layer *self, float delta) {
             resolvePlayerAABB(p, &aabb, &pbox);
         }
     }
-    bool jumpDown = game->cursorCaptured &&
+    bool jumpDown = game->cursor.hidden &&
                     game->input.keys[QUAD_KEY_SPACE].pressed;
     if (jumpDown && p->onGround) {
         p->velocity[1] = 5.f;
@@ -551,7 +551,7 @@ static void playerUpdate(Layer *self, float delta) {
     glm_vec3_normalize(right);
 
     vec3 wish = {0.f, 0.f, 0.f};
-    if (game->cursorCaptured) {
+    if (game->cursor.hidden) {
         if (game->input.keys[QUAD_KEY_W].held) glm_vec3_add(wish, forward, wish);
         if (game->input.keys[QUAD_KEY_S].held) glm_vec3_sub(wish, forward, wish);
         if (game->input.keys[QUAD_KEY_D].held) glm_vec3_add(wish, right, wish);
@@ -581,19 +581,26 @@ static void playerUpdate(Layer *self, float delta) {
 
     p->onGround = false;
 }
+
 static Result cursorJoin(Layer *self) {
-    setCursorCaptured(self->user, true);
+    Game *game = self->user;
+
+    cursorSetTracking(&game->cursor, true);
+    cursorSetHidden(&game->cursor, true);
     return RESULT_OK;
 }
 
 static void cursorUpdate(Layer *self, float delta) {
-    (void)delta;
     Game *game = self->user;
+    (void)delta;
 
-    if (game->input.keys[QUAD_KEY_ESC].pressed)
-        setCursorCaptured(game, !game->cursorCaptured);
+    if (game->input.keys[QUAD_KEY_ESC].pressed) {
+        bool enable = !game->cursor.tracking;
+        cursorSetTracking(&game->cursor, enable);
+        cursorSetHidden(&game->cursor, enable);
+    }
 
-    if (!game->cursorCaptured) return;
+    if (!game->cursor.tracking) return;
 
     game->camera.yaw   += game->input.mouseDelta[0] * 0.002f;
     game->camera.pitch += game->input.mouseDelta[1] * 0.002f;

@@ -14,6 +14,7 @@
 #include <stdlib.h>
 
 #include "../render/r_camera.h"
+#include "cglm/vec2.h"
 #include "glad/glad.h"
 
 static const Key k_glfwKeyMap[GLFW_KEY_LAST + 1] = {
@@ -59,16 +60,6 @@ static const Key k_glfwMouseMap[GLFW_MOUSE_BUTTON_LAST + 1] = {
     [GLFW_MOUSE_BUTTON_MIDDLE] = QUAD_KEY_MOUSE_MIDDLE,
 };
 
-void setCursorCaptured(Game *game, bool captured) {
-    game->cursorCaptured = captured;
-    glfwSetInputMode(game->window, GLFW_CURSOR,
-                     captured ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
-
-    game->hasMousePosition = false;
-    game->pendingMouseDelta[0] = 0.f;
-    game->pendingMouseDelta[1] = 0.f;
-}
-
 static void keyCallback(GLFWwindow *win, int glfwKey, int scancode, int action, int mods) {
     Game *g = glfwGetWindowUserPointer(win);
     if (!g || glfwKey < 0 || glfwKey > GLFW_KEY_LAST) return;
@@ -90,14 +81,9 @@ static void beginInputFrame(Game *g) {
         g->pending[k] = 0;
     }
 
-    g->input.mousePosition[0] = g->pendingMousePosition[0];
-    g->input.mousePosition[1] = g->pendingMousePosition[1];
-    g->input.mouseDelta[0]    = g->pendingMouseDelta[0];
-    g->input.mouseDelta[1]    = g->pendingMouseDelta[1];
-    g->input.wheel            = g->pendingWheel;
-
-    g->pendingMouseDelta[0] = g->pendingMouseDelta[1] = 0.f;
-    g->pendingWheel = 0.f;
+    cursorBeginFrame(&g->cursor);
+    glm_vec2_copy(g->cursor.position, g->input.mousePosition);
+    glm_vec2_copy(g->cursor.delta, g->input.mouseDelta);
 }
 
 static void mouseButtonCallback(GLFWwindow *win, int button, int action, int mods) {
@@ -114,22 +100,7 @@ static void mouseButtonCallback(GLFWwindow *win, int button, int action, int mod
 
 static void cursorPosCallback(GLFWwindow *win, double x, double y) {
     Game *g = glfwGetWindowUserPointer(win);
-    if (!g) return;
-
-    g->pendingMousePosition[0] = (float)x;
-    g->pendingMousePosition[1] = (float)y;
-
-    if (!g->cursorCaptured) {
-        g->hasMousePosition = false;
-        return;
-    }
-    if (g->hasMousePosition) {
-        g->pendingMouseDelta[0] += (float)x - g->lastMouseX;
-        g->pendingMouseDelta[1] += g->lastMouseY - (float)y;
-    }
-    g->lastMouseX = (float)x;
-    g->lastMouseY = (float)y;
-    g->hasMousePosition = true;
+    if (g) cursorOnMove(&g->cursor, x, y);
 }
 
 static void framebufferCallback(GLFWwindow *win, int w, int h) {
@@ -183,6 +154,8 @@ void initGame(Game *game) {
     glfwGetFramebufferSize(game->window, &game->width, &game->height);
 
     initResourceManager(&game->manager);
+
+    initCursor(&game->cursor, game->window);
 }
 void endGame(Game *game) {
     releaseResourceManager(&game->manager);
