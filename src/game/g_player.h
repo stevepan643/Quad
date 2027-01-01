@@ -11,7 +11,7 @@
 #ifndef QUAD_G_PLAYER_H
 #define QUAD_G_PLAYER_H
 
-#include "../physics/p_aabb.h"
+#include "cglm/cglm.h"
 
 typedef struct {
     vec3 position;

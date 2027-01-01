@@ -19,6 +19,12 @@
 #include "game/g_player.h"
 #include "layer/l_layer.h"
 #include "layer/l_stack.h"
+#include "physics/p_physics.h"
+
+#define FIXED_DT    (1.0f / 60.0f)
+#define GRAVITY     9.8f
+#define JUMP_SPEED  5.0f
+#define MOVE_SPEED  7.5f
 
 typedef struct {
     vec3 position;
@@ -67,6 +73,12 @@ static vec3 k_lightPosition = { 0.0f, 30.0f, -44.171f };
 
 typedef struct {
     Player player;
+    Character *playerCharacter;
+    PhysicsSystem *physics;
+
+    float physicsAccumulator;
+    vec3 prevPlayerPosition;
+
     ShaderKey shader;
     ShaderKey sightShader;
     ShaderKey lightShader;
@@ -76,7 +88,6 @@ typedef struct {
 
     SceneObject sight;
     SceneObject light;
-    AABB cubeBounds;
 
     Game *game;
 } Scene;
@@ -121,9 +132,8 @@ static Result prepareTexture(ResourceManager *rm, const char *path,
     *outKey = cpuTextureKey;
     return RESULT_OK;
 }
-static Result prepareMesh(ResourceManager *rm, CPUMesh *cpu,
-                          AABB *outBounds, GPUMeshKey *outKey) {
-    AABB bounds = makeAABBFromMesh(cpu);
+
+static Result prepareMesh(ResourceManager *rm, CPUMesh *cpu, GPUMeshKey *outKey) {
 
     CPUMeshKey cpuMeshKey = CPUMeshKeyNone;
     Result r = addCPUMesh(rm, cpu, &cpuMeshKey);
@@ -155,47 +165,8 @@ static Result prepareMesh(ResourceManager *rm, CPUMesh *cpu,
 
     releaseCPUMesh(cpu);
 
-    *outBounds = bounds;
     *outKey = gpuMeshKey;
     return RESULT_OK;
-}
-
-static AABB playerAABB(const Player *p) {
-    const float hw = 0.4f;
-    AABB b;
-    b.min[0] = p->position[0] - hw;
-    b.max[0] = p->position[0] + hw;
-    b.min[1] = p->position[1] - p->halfHeight;
-    b.max[1] = p->position[1] + p->halfHeight;
-    b.min[2] = p->position[2] - hw;
-    b.max[2] = p->position[2] + hw;
-    return b;
-}
-
-static void resolvePlayerAABB(Player *p, const AABB *b, AABB *pbox) {
-    float ox = fminf(pbox->max[0], b->max[0]) - fmaxf(pbox->min[0], b->min[0]);
-    float oy = fminf(pbox->max[1], b->max[1]) - fmaxf(pbox->min[1], b->min[1]);
-    float oz = fminf(pbox->max[2], b->max[2]) - fmaxf(pbox->min[2], b->min[2]);
-
-    if (ox < oy && ox < oz) {
-        float sign = (p->position[0] < (b->min[0] + b->max[0]) * 0.5f) ? -1.f : 1.f;
-        p->position[0] += sign * ox;
-        p->velocity[0] = 0.f;
-    } else if (oz < oy) {
-        float sign = (p->position[2] < (b->min[2] + b->max[2]) * 0.5f) ? -1.f : 1.f;
-        p->position[2] += sign * oz;
-        p->velocity[2] = 0.f;
-    } else {
-        if (p->velocity[1] <= 0.f) {
-            p->position[1] = b->max[1] + p->halfHeight;
-            p->onGround = true;
-        } else {
-            p->position[1] = b->min[1] - p->halfHeight;
-        }
-        p->velocity[1] = 0.f;
-    }
-
-    *pbox = playerAABB(p);
 }
 
 static void makeSightMesh(CPUMesh *m) {
@@ -347,25 +318,21 @@ static void initScene(Scene *scene, ResourceManager *rm) {
     /* ---------- Meshes ---------- */
 
     GPUMeshKey sightMeshKey = GPUMeshKeyNone;
-    AABB sightBounds = {0};
 
     CPUMesh sightCPUMesh = {0};
     makeSightMesh(&sightCPUMesh);
-    if (prepareMesh(rm, &sightCPUMesh, &sightBounds, &sightMeshKey) != RESULT_OK)
+    if (prepareMesh(rm, &sightCPUMesh, &sightMeshKey) != RESULT_OK)
         printf("Failed to upload sight mesh");
 
     GPUMeshKey cubeMeshKey = GPUMeshKeyNone;
-    AABB cubeBounds = {0};
 
     CPUMesh cubeCPUMesh = {0};
     if (loadObjMesh("resources/models/cube.obj", &cubeCPUMesh, NULL, 0) == 0) {
-        if (prepareMesh(rm, &cubeCPUMesh, &cubeBounds, &cubeMeshKey) != RESULT_OK)
+        if (prepareMesh(rm, &cubeCPUMesh, &cubeMeshKey) != RESULT_OK)
             printf("Failed to upload cube mesh");
     } else {
         printf("Failed to load cube.obj");
     }
-
-    scene->cubeBounds = cubeBounds;
 
     /* ---------- Visible light source (unlit white cube) ---------- */
 
@@ -414,6 +381,39 @@ static void initScene(Scene *scene, ResourceManager *rm) {
         .onGround   = false,
         .halfHeight = 1.5f
     };
+
+    /* ---------- Physics world ---------- */
+
+    scene->physics = initPhysicsSystem();
+    if (!scene->physics) {
+        printf("Failed to init physics\n");
+        return;
+    }
+
+    for (size_t i = 0; i < sizeof(k_levelBlocks) / sizeof(k_levelBlocks[0]); ++i) {
+        createBox(scene->physics,
+            .type = RIGID_BODY_TYPE_STATIC,
+            .halfExtents = { k_levelBlocks[i].scale[0],
+                             k_levelBlocks[i].scale[1],
+                             k_levelBlocks[i].scale[2] },
+            .position = { k_levelBlocks[i].position[0],
+                          k_levelBlocks[i].position[1],
+                          k_levelBlocks[i].position[2] });
+    }
+
+    createBox(scene->physics,
+        .type = RIGID_BODY_TYPE_STATIC,
+        .halfExtents = { 0.8f, 0.8f, 0.8f },
+        .position = { k_lightPosition[0], k_lightPosition[1], k_lightPosition[2] });
+
+    scene->playerCharacter = createCharacter(scene->physics,
+                                             scene->player.halfHeight * 2.0f, 0.4f,
+                                             scene->player.position);
+    if (!scene->playerCharacter)
+        printf("Failed to create player character\n");
+
+    scene->physicsAccumulator = 0.0f;
+    glm_vec3_copy(scene->player.position, scene->prevPlayerPosition);
 }
 
 static void freeScene(const Scene *scene) {
@@ -494,33 +494,19 @@ static void inLoop(Game *game, float dt, float time, void *user) {
     drawLayerStack(stack);
 }
 
-static void physicsUpdate(Layer *self, float delta) {
-    Scene *scene = self->user;
-    Game *game = scene->game;
-    Player *p = &scene->player;
-
-    AABB pbox = playerAABB(p);
-
-    for (size_t i = 0; i < scene->objectCount; i++) {
-        AABB aabb = makeAABBFromAABBWithModel(scene->cubeBounds, scene->objects[i].model);
-        if (aabbOverlap(&pbox, &aabb)) {
-            resolvePlayerAABB(p, &aabb, &pbox);
-        }
-    }
-    bool jumpDown = game->cursorCaptured &&
-                    game->input.keys[QUAD_KEY_SPACE].pressed;
-    if (jumpDown && p->onGround) {
-        p->velocity[1] = 5.f;
-        p->onGround = false;
-    }
-}
-
 static void cameraUpdate(Layer *self, float delta) {
+    (void)delta;
     Scene *scene = self->user;
     Game *game = scene->game;
     Player *p = &scene->player;
 
-    setCameraPosition(&game->camera, p->position);
+    float t = scene->physicsAccumulator / FIXED_DT;
+    if (t < 0.f) t = 0.f;
+    if (t > 1.f) t = 1.f;
+
+    vec3 cameraPos;
+    glm_vec3_lerp(scene->prevPlayerPosition, p->position, t, cameraPos);
+    setCameraPosition(&game->camera, cameraPos);
 }
 
 static void renderDraw(Layer *self) {
@@ -543,6 +529,9 @@ static void playerUpdate(Layer *self, float delta) {
     Scene *scene = self->user;
     Game *game = scene->game;
     Player *p = &scene->player;
+    Character *ch = scene->playerCharacter;
+
+    if (!scene->physics || !ch) return;
 
     vec3 forward = { cosf(game->camera.yaw), 0.f, sinf(game->camera.yaw) };
     glm_vec3_normalize(forward);
@@ -561,26 +550,55 @@ static void playerUpdate(Layer *self, float delta) {
     float wl = glm_vec3_norm(wish);
     if (wl > 0.f) glm_vec3_scale(wish, 1.f / wl, wish);
 
-    const float maxSpeed = 5.f;
     const float k = 8.f;
     float alpha = 1.f - expf(-k * delta);
 
     vec3 targetVel;
-    glm_vec3_scale(wish, maxSpeed, targetVel);
+    glm_vec3_scale(wish, MOVE_SPEED, targetVel);
 
     vec3 horizVel = { p->velocity[0], 0.f, p->velocity[2] };
     glm_vec3_lerp(horizVel, targetVel, alpha, horizVel);
     p->velocity[0] = horizVel[0];
     p->velocity[2] = horizVel[2];
 
-    p->position[0] += p->velocity[0] * 1.5f * delta;
-    p->position[2] += p->velocity[2] * 1.5f * delta;
+    static bool jumpPending = false;
+    if (game->cursorCaptured && game->input.keys[QUAD_KEY_SPACE].pressed)
+        jumpPending = true;
 
-    p->velocity[1] -= 9.8f * delta;
-    p->position[1] += p->velocity[1] * delta;
+    scene->physicsAccumulator += delta;
 
-    p->onGround = false;
+    int steps = 0;
+    while (scene->physicsAccumulator >= FIXED_DT && steps < 8) {
+        bool grounded = characterOnGround(scene->physics, ch);
+
+        if (grounded && p->velocity[1] < 0.f) p->velocity[1] = 0.f;
+
+        p->velocity[1] -= GRAVITY * FIXED_DT;
+
+        if (jumpPending) {
+            if (grounded) p->velocity[1] = JUMP_SPEED;
+            jumpPending = false;
+        }
+
+        vec3 before;
+        glm_vec3_copy(p->position, before);
+
+        setCharacterVelocity(scene->physics, ch, p->velocity);
+        updateCharacter(scene->physics, ch, FIXED_DT);
+        stepPhysicsSystem(scene->physics, FIXED_DT);
+
+        getCharacterPosition(scene->physics, ch, p->position);
+        glm_vec3_copy(before, scene->prevPlayerPosition);
+
+        scene->physicsAccumulator -= FIXED_DT;
+        ++steps;
+    }
+    if (steps == 8)
+        scene->physicsAccumulator = 0.0f;
+
+    p->onGround = characterOnGround(scene->physics, ch);
 }
+
 static Result cursorJoin(Layer *self) {
     setCursorCaptured(self->user, true);
     return RESULT_OK;
@@ -624,11 +642,6 @@ int main(void) {
             .user = &scene,
         },
         {
-            .name = "physics",
-            .ops = { .update = physicsUpdate },
-            .user = &scene,
-        },
-        {
             .name = "camera",
             .ops = { .update = cameraUpdate },
             .user = &scene,
@@ -646,6 +659,8 @@ int main(void) {
 
     runGame(&game, inLoop, &stack);
 
+    destroyCharacter(scene.physics, scene.playerCharacter);
+    destroyPhysicsSystem(scene.physics);
     destroyLayerStack(&stack);
     freeScene(&scene);
 
