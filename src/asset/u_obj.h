@@ -15,6 +15,4 @@
 
 int loadObjMesh(const char *path, CPUMesh *out, char *errbuf, size_t errbuf_size);
 
-Result loadObjMesh_(const char *path, CPUMesh *out);
-
 #endif //QUAD_U_OBJ_H
