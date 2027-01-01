@@ -1,9 +1,9 @@
-/* 
+/*
  * p_physics.h
  *
  * Copyright (c) 2027 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 01/01/2027
  */
@@ -13,9 +13,9 @@
 
 #include "cglm/cglm.h"
 
-#define MAX_BODIES        (65536 + 16)
-#define MAX_BODY_PAIRS    262144
-#define MAX_CONTACTS      262144
+#define MAX_BODIES (65536 + 16)
+#define MAX_BODY_PAIRS 262144
+#define MAX_CONTACTS 262144
 
 typedef enum {
     RIGID_BODY_TYPE_STATIC,
@@ -43,8 +43,7 @@ typedef struct RigidBodyOptions {
 
 RigidBody createBoxWithOptions(PhysicsSystem *system, RigidBodyOptions options);
 
-#define createBox(system, ...) \
-    createBoxWithOptions(system, (RigidBodyOptions){__VA_ARGS__})
+#define createBox(system, ...) createBoxWithOptions(system, (RigidBodyOptions){__VA_ARGS__})
 
 void stepPhysicsSystem(const PhysicsSystem *physicsSystem, float deltaTime);
 
@@ -64,4 +63,4 @@ void getCharacterPosition(const PhysicsSystem *system, const Character *characte
 
 bool characterOnGround(const PhysicsSystem *system, const Character *character);
 
-#endif //QUAD_P_PHYSICS_H
+#endif // QUAD_P_PHYSICS_H

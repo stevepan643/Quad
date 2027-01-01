@@ -1,9 +1,9 @@
-/* 
+/*
  * re_material.cpp
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/22/2026
  */

@@ -1,9 +1,9 @@
-/* 
+/*
  * g_manager.h
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/20/2026
  */
@@ -129,11 +129,9 @@ const CPUMaterial *getMaterial(const ResourceManager *manager, MaterialKey key);
 const Shader *getShader(const ResourceManager *manager, ShaderKey key);
 
 /* Resolve a resource-layer material into a renderer-layer material view. */
-Result resolveGPUMaterial(const ResourceManager *manager, MaterialKey key,
-    GPUMaterial *out);
+Result resolveGPUMaterial(const ResourceManager *manager, MaterialKey key, GPUMaterial *out);
 
-Result resolveCPUTexture(const ResourceManager *manager, CPUTextureKey key,
-    const GPUTexture **out);
+Result resolveCPUTexture(const ResourceManager *manager, CPUTextureKey key, const GPUTexture **out);
 
 Result addCPUMesh(ResourceManager *manager, const CPUMesh *mesh, CPUMeshKey *key);
 
@@ -147,4 +145,4 @@ Result addMaterial(ResourceManager *manager, const CPUMaterial *material, Materi
 
 Result addShader(ResourceManager *manager, const Shader *shader, ShaderKey *key);
 
-#endif //QUAD_G_MANAGER_H
+#endif // QUAD_G_MANAGER_H

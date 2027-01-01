@@ -1,9 +1,9 @@
-/* 
+/*
  * g_key.h
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/22/2026
  */
@@ -38,11 +38,11 @@ typedef struct {
     uint64_t key;
 } ShaderKey;
 
-#define CPUMeshKeyNone      ((CPUMeshKey) {0})
-#define CPUTextureKeyNone   ((CPUTextureKey) {0})
-#define GPUMeshKeyNone      ((GPUMeshKey) {0})
-#define GPUTextureKeyNone   ((GPUTextureKey) {0})
-#define MaterialKeyNone     ((MaterialKey) {0})
-#define ShaderKeyNone       ((ShaderKey) {0})
+#define CPUMeshKeyNone ((CPUMeshKey){0})
+#define CPUTextureKeyNone ((CPUTextureKey){0})
+#define GPUMeshKeyNone ((GPUMeshKey){0})
+#define GPUTextureKeyNone ((GPUTextureKey){0})
+#define MaterialKeyNone ((MaterialKey){0})
+#define ShaderKeyNone ((ShaderKey){0})
 
-#endif //QUAD_G_KEY_H
+#endif // QUAD_G_KEY_H

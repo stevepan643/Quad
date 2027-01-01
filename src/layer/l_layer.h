@@ -1,9 +1,9 @@
-/* 
+/*
  * l_layer.h
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/25/2026
  */
@@ -35,4 +35,4 @@ struct Layer {
     void *user;
 };
 
-#endif //QUAD_L_LAYER_H
+#endif // QUAD_L_LAYER_H

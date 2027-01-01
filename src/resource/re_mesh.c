@@ -1,9 +1,9 @@
-/* 
+/*
  * re_mesh.c
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/22/2026
  */
@@ -12,18 +12,16 @@
 
 #include <stdlib.h>
 
-static void upload_attrib(GLuint *vbo, GLint loc, const float *data,
-    size_t count, size_t comps) {
+static void upload_attrib(GLuint *vbo, GLint loc, const float *data, size_t count, size_t comps) {
     if (!data || count == 0 || comps == 0 || comps > 4) {
         *vbo = 0;
         return;
     }
     glGenBuffers(1, vbo);
     glBindBuffer(GL_ARRAY_BUFFER, *vbo);
-    glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(count * comps * sizeof(float)),
-        data, GL_STATIC_DRAW);
-    glEnableVertexAttribArray((GLuint) loc);
-    glVertexAttribPointer((GLuint) loc, (GLint) comps, GL_FLOAT, GL_FALSE, 0, (void *) 0);
+    glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(count * comps * sizeof(float)), data, GL_STATIC_DRAW);
+    glEnableVertexAttribArray((GLuint)loc);
+    glVertexAttribPointer((GLuint)loc, (GLint)comps, GL_FLOAT, GL_FALSE, 0, (void *)0);
 }
 
 void releaseCPUMesh(CPUMesh *mesh) {
@@ -43,8 +41,8 @@ void releaseCPUMesh(CPUMesh *mesh) {
 
 Result loadGPUMesh(const CPUMesh *cpu, GPUMesh *gpu) {
     gpu->mode = GL_TRIANGLES;
-    gpu->index_count = (GLsizei) cpu->ic;
-    gpu->vertex_count = (GLsizei) cpu->vc;
+    gpu->index_count = (GLsizei)cpu->ic;
+    gpu->vertex_count = (GLsizei)cpu->vc;
     gpu->loc_pos = 0;
     gpu->loc_uv = 1;
     gpu->loc_col = 2;
@@ -55,21 +53,17 @@ Result loadGPUMesh(const CPUMesh *cpu, GPUMesh *gpu) {
 
     upload_attrib(&gpu->vbo_pos, gpu->loc_pos, cpu->positions, cpu->vc, 3);
 
-    if (cpu->uvs)
-        upload_attrib(&gpu->vbo_uv, gpu->loc_uv, cpu->uvs, cpu->vc, 2);
+    if (cpu->uvs) upload_attrib(&gpu->vbo_uv, gpu->loc_uv, cpu->uvs, cpu->vc, 2);
 
-    if (cpu->colors)
-        upload_attrib(&gpu->vbo_color, gpu->loc_col, cpu->colors, cpu->vc, 4);
+    if (cpu->colors) upload_attrib(&gpu->vbo_color, gpu->loc_col, cpu->colors, cpu->vc, 4);
 
-    if (cpu->normals)
-        upload_attrib(&gpu->vbo_normal, gpu->loc_norm, cpu->normals, cpu->vc, 3);
+    if (cpu->normals) upload_attrib(&gpu->vbo_normal, gpu->loc_norm, cpu->normals, cpu->vc, 3);
 
     if (cpu->indices) {
         glGenBuffers(1, &gpu->ebo);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gpu->ebo);
-        glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-            (GLsizeiptr)(cpu->ic * sizeof(unsigned int)),
-            cpu->indices, GL_STATIC_DRAW);
+        glBufferData(
+            GL_ELEMENT_ARRAY_BUFFER, (GLsizeiptr)(cpu->ic * sizeof(unsigned int)), cpu->indices, GL_STATIC_DRAW);
     }
 
     glBindVertexArray(0);

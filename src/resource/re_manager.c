@@ -30,12 +30,10 @@ static uint64_t newKey(void) {
 }
 
 static Result growArray(void **data, size_t *capacity, size_t elementSize) {
-    if (data == NULL || capacity == NULL || elementSize == 0)
-        return RESULT_ERR_INVALID_ARG;
+    if (data == NULL || capacity == NULL || elementSize == 0) return RESULT_ERR_INVALID_ARG;
 
     size_t newCapacity = (*capacity == 0) ? INITIAL_CAPACITY : *capacity * 2;
-    if (newCapacity < *capacity || newCapacity > SIZE_MAX / elementSize)
-        return RESULT_ERR_OVERFLOW;
+    if (newCapacity < *capacity || newCapacity > SIZE_MAX / elementSize) return RESULT_ERR_OVERFLOW;
 
     void *newData = realloc(*data, newCapacity * elementSize);
     if (newData == NULL) return RESULT_ERR_OUT_OF_MEMORY;
@@ -53,7 +51,7 @@ static Result copyFloats(float **dst, const float *src, size_t count) {
     if (src == NULL || count == 0) return RESULT_OK;
     if (count > SIZE_MAX / sizeof(float)) return RESULT_ERR_OVERFLOW;
 
-    float *p = (float *) malloc(count * sizeof(float));
+    float *p = (float *)malloc(count * sizeof(float));
     if (p == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     memcpy(p, src, count * sizeof(float));
@@ -67,7 +65,7 @@ static Result copyIndices(uint32_t **dst, const uint32_t *src, size_t count) {
     if (src == NULL || count == 0) return RESULT_OK;
     if (count > SIZE_MAX / sizeof(uint32_t)) return RESULT_ERR_OVERFLOW;
 
-    uint32_t *p = (uint32_t *) malloc(count * sizeof(uint32_t));
+    uint32_t *p = (uint32_t *)malloc(count * sizeof(uint32_t));
     if (p == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     memcpy(p, src, count * sizeof(uint32_t));
@@ -78,14 +76,10 @@ static Result copyIndices(uint32_t **dst, const uint32_t *src, size_t count) {
 static Result copyCPUMesh(const CPUMesh *src, CPUMesh *dst) {
     memset(dst, 0, sizeof(*dst));
 
-    if (src->vc > 0 && src->positions == NULL)
-        return RESULT_ERR_INVALID_ARG;
-    if (src->ic > 0 && src->indices == NULL)
-        return RESULT_ERR_INVALID_ARG;
-    if (src->vc > SIZE_MAX / (4u * sizeof(float)))
-        return RESULT_ERR_OVERFLOW;
-    if (src->ic > SIZE_MAX / sizeof(uint32_t))
-        return RESULT_ERR_OVERFLOW;
+    if (src->vc > 0 && src->positions == NULL) return RESULT_ERR_INVALID_ARG;
+    if (src->ic > 0 && src->indices == NULL) return RESULT_ERR_INVALID_ARG;
+    if (src->vc > SIZE_MAX / (4u * sizeof(float))) return RESULT_ERR_OVERFLOW;
+    if (src->ic > SIZE_MAX / sizeof(uint32_t)) return RESULT_ERR_OVERFLOW;
 
     Result r;
 
@@ -128,14 +122,13 @@ static Result copyCPUTexture(const CPUTexture *src, CPUTexture *dst) {
     if (src->data == NULL) return RESULT_OK;
     if (src->w <= 0 || src->h <= 0) return RESULT_ERR_INVALID_ARG;
 
-    if ((size_t) src->w > SIZE_MAX / (size_t) src->h)
-        return RESULT_ERR_OVERFLOW;
+    if ((size_t)src->w > SIZE_MAX / (size_t)src->h) return RESULT_ERR_OVERFLOW;
 
-    size_t pixels = (size_t) src->w * (size_t) src->h;
+    size_t pixels = (size_t)src->w * (size_t)src->h;
     if (pixels > SIZE_MAX / 4u) return RESULT_ERR_OVERFLOW;
 
     size_t bytes = pixels * 4u;
-    uint8_t *p = (uint8_t *) malloc(bytes);
+    uint8_t *p = (uint8_t *)malloc(bytes);
     if (p == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     memcpy(p, src->data, bytes);
@@ -149,12 +142,7 @@ Result initDefaultResources(ResourceManager *manager) {
     if (manager == NULL) return RESULT_ERR_NULL_POINTER;
 
     uint8_t px[4] = {255, 255, 255, 255};
-    CPUTexture cpu = {
-        .data = px,
-        .w = 1,
-        .h = 1,
-        .channels = 4
-    };
+    CPUTexture cpu = {.data = px, .w = 1, .h = 1, .channels = 4};
 
     CPUTextureKey cpuKey = CPUTextureKeyNone;
     Result r = addCPUTexture(manager, &cpu, &cpuKey);
@@ -164,21 +152,12 @@ Result initDefaultResources(ResourceManager *manager) {
     if (owned == NULL) return RESULT_ERR_INVALID_ARG;
 
     GPUTexture gpu = {0};
-    r = loadGPUTexture(owned, &gpu, (TextureOptions)
-    {
-        .
-        minFilter = GL_NEAREST,
-        .
-        magFilter = GL_NEAREST,
-        .
-        wrapS = GL_CLAMP_TO_EDGE,
-        .
-        wrapT = GL_CLAMP_TO_EDGE,
-        .
-        generateMipmap = false
-    }
-    )
-    ;
+    r = loadGPUTexture(owned, &gpu,
+        (TextureOptions){.minFilter = GL_NEAREST,
+            .magFilter = GL_NEAREST,
+            .wrapS = GL_CLAMP_TO_EDGE,
+            .wrapT = GL_CLAMP_TO_EDGE,
+            .generateMipmap = false});
     if (r != RESULT_OK) return r;
 
     GPUTextureKey gpuKey = GPUTextureKeyNone;
@@ -204,16 +183,15 @@ Result initResourceManager(ResourceManager *manager) {
     manager->materialCapacity = INITIAL_CAPACITY;
     manager->shaderCapacity = INITIAL_CAPACITY;
 
-    manager->cpuMesh = (CPUMesh *) calloc(manager->cpuMeshCapacity, sizeof(*manager->cpuMesh));
-    manager->cpuTexture = (CPUTexture *) calloc(manager->cpuTextureCapacity, sizeof(*manager->cpuTexture));
-    manager->gpuMesh = (GPUMesh *) calloc(manager->gpuMeshCapacity, sizeof(*manager->gpuMesh));
-    manager->gpuTexture = (GPUTexture *) calloc(manager->gpuTextureCapacity, sizeof(*manager->gpuTexture));
-    manager->material = (CPUMaterial *) calloc(manager->materialCapacity, sizeof(*manager->material));
-    manager->shader = (Shader *) calloc(manager->shaderCapacity, sizeof(*manager->shader));
+    manager->cpuMesh = (CPUMesh *)calloc(manager->cpuMeshCapacity, sizeof(*manager->cpuMesh));
+    manager->cpuTexture = (CPUTexture *)calloc(manager->cpuTextureCapacity, sizeof(*manager->cpuTexture));
+    manager->gpuMesh = (GPUMesh *)calloc(manager->gpuMeshCapacity, sizeof(*manager->gpuMesh));
+    manager->gpuTexture = (GPUTexture *)calloc(manager->gpuTextureCapacity, sizeof(*manager->gpuTexture));
+    manager->material = (CPUMaterial *)calloc(manager->materialCapacity, sizeof(*manager->material));
+    manager->shader = (Shader *)calloc(manager->shaderCapacity, sizeof(*manager->shader));
 
-    if (manager->cpuMesh == NULL || manager->cpuTexture == NULL ||
-        manager->gpuMesh == NULL || manager->gpuTexture == NULL ||
-        manager->material == NULL) {
+    if (manager->cpuMesh == NULL || manager->cpuTexture == NULL || manager->gpuMesh == NULL ||
+        manager->gpuTexture == NULL || manager->material == NULL) {
         free(manager->cpuMesh);
         free(manager->cpuTexture);
         free(manager->gpuMesh);
@@ -250,43 +228,37 @@ void releaseResourceManager(ResourceManager *manager) {
     /* Material currently contains only values and keys. */
 
     CPUMeshEntry *cpuMeshEntry, *cpuMeshTmp;
-    HASH_ITER(hh, manager->cpuMeshHash, cpuMeshEntry, cpuMeshTmp)
-    {
+    HASH_ITER(hh, manager->cpuMeshHash, cpuMeshEntry, cpuMeshTmp) {
         HASH_DEL(manager->cpuMeshHash, cpuMeshEntry);
         free(cpuMeshEntry);
     }
 
     CPUTextureEntry *cpuTextureEntry, *cpuTextureTmp;
-    HASH_ITER(hh, manager->cpuTextureHash, cpuTextureEntry, cpuTextureTmp)
-    {
+    HASH_ITER(hh, manager->cpuTextureHash, cpuTextureEntry, cpuTextureTmp) {
         HASH_DEL(manager->cpuTextureHash, cpuTextureEntry);
         free(cpuTextureEntry);
     }
 
     GPUMeshEntry *gpuMeshEntry, *gpuMeshTmp;
-    HASH_ITER(hh, manager->gpuMeshHash, gpuMeshEntry, gpuMeshTmp)
-    {
+    HASH_ITER(hh, manager->gpuMeshHash, gpuMeshEntry, gpuMeshTmp) {
         HASH_DEL(manager->gpuMeshHash, gpuMeshEntry);
         free(gpuMeshEntry);
     }
 
     GPUTextureEntry *gpuTextureEntry, *gpuTextureTmp;
-    HASH_ITER(hh, manager->gpuTextureHash, gpuTextureEntry, gpuTextureTmp)
-    {
+    HASH_ITER(hh, manager->gpuTextureHash, gpuTextureEntry, gpuTextureTmp) {
         HASH_DEL(manager->gpuTextureHash, gpuTextureEntry);
         free(gpuTextureEntry);
     }
 
     MaterialEntry *materialEntry, *materialTmp;
-    HASH_ITER(hh, manager->materialHash, materialEntry, materialTmp)
-    {
+    HASH_ITER(hh, manager->materialHash, materialEntry, materialTmp) {
         HASH_DEL(manager->materialHash, materialEntry);
         free(materialEntry);
     }
 
     ShaderEntry *shaderEntry, *shaderTmp;
-    HASH_ITER(hh, manager->shaderHash, shaderEntry, shaderTmp)
-    {
+    HASH_ITER(hh, manager->shaderHash, shaderEntry, shaderTmp) {
         HASH_DEL(manager->shaderHash, shaderEntry);
         free(shaderEntry);
     }
@@ -373,8 +345,7 @@ const Shader *getShader(const ResourceManager *manager, const ShaderKey key) {
 /* ---------- Add CPU resources ---------- */
 
 Result addCPUMesh(ResourceManager *manager, const CPUMesh *mesh, CPUMeshKey *key) {
-    if (manager == NULL || mesh == NULL || key == NULL)
-        return RESULT_ERR_NULL_POINTER;
+    if (manager == NULL || mesh == NULL || key == NULL) return RESULT_ERR_NULL_POINTER;
 
     *key = CPUMeshKeyNone;
 
@@ -383,16 +354,14 @@ Result addCPUMesh(ResourceManager *manager, const CPUMesh *mesh, CPUMeshKey *key
     if (r != RESULT_OK) return r;
 
     if (manager->cpuMeshCount >= manager->cpuMeshCapacity) {
-        r = growArray((void **) &manager->cpuMesh,
-            &manager->cpuMeshCapacity,
-            sizeof(*manager->cpuMesh));
+        r = growArray((void **)&manager->cpuMesh, &manager->cpuMeshCapacity, sizeof(*manager->cpuMesh));
         if (r != RESULT_OK) {
             releaseCPUMesh(&copy);
             return r;
         }
     }
 
-    CPUMeshEntry *entry = (CPUMeshEntry *) calloc(1, sizeof(*entry));
+    CPUMeshEntry *entry = (CPUMeshEntry *)calloc(1, sizeof(*entry));
     if (entry == NULL) {
         releaseCPUMesh(&copy);
         return RESULT_ERR_OUT_OF_MEMORY;
@@ -400,7 +369,7 @@ Result addCPUMesh(ResourceManager *manager, const CPUMesh *mesh, CPUMeshKey *key
 
     uint64_t k = newKey();
     entry->key.key = k;
-    entry->index = (uint64_t) manager->cpuMeshCount;
+    entry->index = (uint64_t)manager->cpuMeshCount;
 
     manager->cpuMesh[manager->cpuMeshCount] = copy;
     manager->cpuMeshCount++;
@@ -412,8 +381,7 @@ Result addCPUMesh(ResourceManager *manager, const CPUMesh *mesh, CPUMeshKey *key
 }
 
 Result addCPUTexture(ResourceManager *manager, const CPUTexture *texture, CPUTextureKey *key) {
-    if (manager == NULL || texture == NULL || key == NULL)
-        return RESULT_ERR_NULL_POINTER;
+    if (manager == NULL || texture == NULL || key == NULL) return RESULT_ERR_NULL_POINTER;
 
     *key = CPUTextureKeyNone;
 
@@ -422,16 +390,14 @@ Result addCPUTexture(ResourceManager *manager, const CPUTexture *texture, CPUTex
     if (r != RESULT_OK) return r;
 
     if (manager->cpuTextureCount >= manager->cpuTextureCapacity) {
-        r = growArray((void **) &manager->cpuTexture,
-            &manager->cpuTextureCapacity,
-            sizeof(*manager->cpuTexture));
+        r = growArray((void **)&manager->cpuTexture, &manager->cpuTextureCapacity, sizeof(*manager->cpuTexture));
         if (r != RESULT_OK) {
             releaseCPUTexture(&copy);
             return r;
         }
     }
 
-    CPUTextureEntry *entry = (CPUTextureEntry *) calloc(1, sizeof(*entry));
+    CPUTextureEntry *entry = (CPUTextureEntry *)calloc(1, sizeof(*entry));
     if (entry == NULL) {
         releaseCPUTexture(&copy);
         return RESULT_ERR_OUT_OF_MEMORY;
@@ -439,7 +405,7 @@ Result addCPUTexture(ResourceManager *manager, const CPUTexture *texture, CPUTex
 
     uint64_t k = newKey();
     entry->key.key = k;
-    entry->index = (uint64_t) manager->cpuTextureCount;
+    entry->index = (uint64_t)manager->cpuTextureCount;
 
     manager->cpuTexture[manager->cpuTextureCount] = copy;
     manager->cpuTextureCount++;
@@ -452,10 +418,8 @@ Result addCPUTexture(ResourceManager *manager, const CPUTexture *texture, CPUTex
 
 /* ---------- Bind GPU resources ---------- */
 
-Result bindGPUMesh(ResourceManager *manager, const GPUMesh *mesh,
-    CPUMeshKey cpu, GPUMeshKey *key) {
-    if (manager == NULL || mesh == NULL || key == NULL)
-        return RESULT_ERR_NULL_POINTER;
+Result bindGPUMesh(ResourceManager *manager, const GPUMesh *mesh, CPUMeshKey cpu, GPUMeshKey *key) {
+    if (manager == NULL || mesh == NULL || key == NULL) return RESULT_ERR_NULL_POINTER;
 
     *key = GPUMeshKeyNone;
 
@@ -472,17 +436,15 @@ Result bindGPUMesh(ResourceManager *manager, const GPUMesh *mesh,
 
     Result r;
     if (manager->gpuMeshCount >= manager->gpuMeshCapacity) {
-        r = growArray((void **) &manager->gpuMesh,
-            &manager->gpuMeshCapacity,
-            sizeof(*manager->gpuMesh));
+        r = growArray((void **)&manager->gpuMesh, &manager->gpuMeshCapacity, sizeof(*manager->gpuMesh));
         if (r != RESULT_OK) return r;
     }
 
-    GPUMeshEntry *entry = (GPUMeshEntry *) calloc(1, sizeof(*entry));
+    GPUMeshEntry *entry = (GPUMeshEntry *)calloc(1, sizeof(*entry));
     if (entry == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     entry->key = cpu; /* GPUMeshEntry::key is CPUMeshKey in the header. */
-    entry->index = (uint64_t) manager->gpuMeshCount;
+    entry->index = (uint64_t)manager->gpuMeshCount;
 
     manager->gpuMesh[manager->gpuMeshCount] = *mesh;
     manager->gpuMeshCount++;
@@ -493,10 +455,8 @@ Result bindGPUMesh(ResourceManager *manager, const GPUMesh *mesh,
     return RESULT_OK;
 }
 
-Result bindGPUTexture(ResourceManager *manager, const GPUTexture *texture,
-    CPUTextureKey cpu, GPUTextureKey *key) {
-    if (manager == NULL || texture == NULL || key == NULL)
-        return RESULT_ERR_NULL_POINTER;
+Result bindGPUTexture(ResourceManager *manager, const GPUTexture *texture, CPUTextureKey cpu, GPUTextureKey *key) {
+    if (manager == NULL || texture == NULL || key == NULL) return RESULT_ERR_NULL_POINTER;
 
     *key = GPUTextureKeyNone;
 
@@ -513,18 +473,16 @@ Result bindGPUTexture(ResourceManager *manager, const GPUTexture *texture,
      */
     Result r;
     if (manager->gpuTextureCount >= manager->gpuTextureCapacity) {
-        r = growArray((void **) &manager->gpuTexture,
-            &manager->gpuTextureCapacity,
-            sizeof(*manager->gpuTexture));
+        r = growArray((void **)&manager->gpuTexture, &manager->gpuTextureCapacity, sizeof(*manager->gpuTexture));
         if (r != RESULT_OK) return r;
     }
 
-    GPUTextureEntry *entry = (GPUTextureEntry *) calloc(1, sizeof(*entry));
+    GPUTextureEntry *entry = (GPUTextureEntry *)calloc(1, sizeof(*entry));
     if (entry == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     uint64_t k = newKey();
     entry->key.key = k;
-    entry->index = (uint64_t) manager->gpuTextureCount;
+    entry->index = (uint64_t)manager->gpuTextureCount;
 
     cpuEntry->defaultGPUKey.key = k;
 
@@ -538,8 +496,7 @@ Result bindGPUTexture(ResourceManager *manager, const GPUTexture *texture,
 }
 
 Result addShader(ResourceManager *manager, const Shader *shader, ShaderKey *key) {
-    if (manager == NULL || shader == NULL || key == NULL)
-        return RESULT_ERR_NULL_POINTER;
+    if (manager == NULL || shader == NULL || key == NULL) return RESULT_ERR_NULL_POINTER;
 
     *key = ShaderKeyNone;
 
@@ -547,18 +504,16 @@ Result addShader(ResourceManager *manager, const Shader *shader, ShaderKey *key)
 
     Result r;
     if (manager->shaderCount >= manager->shaderCapacity) {
-        r = growArray((void **) &manager->shader,
-            &manager->shaderCapacity,
-            sizeof(*manager->shader));
+        r = growArray((void **)&manager->shader, &manager->shaderCapacity, sizeof(*manager->shader));
         if (r != RESULT_OK) return r;
     }
 
-    ShaderEntry *entry = (ShaderEntry *) calloc(1, sizeof(*entry));
+    ShaderEntry *entry = (ShaderEntry *)calloc(1, sizeof(*entry));
     if (entry == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     uint64_t k = newKey();
     entry->key.key = k;
-    entry->index = (uint64_t) manager->shaderCount;
+    entry->index = (uint64_t)manager->shaderCount;
 
     manager->shader[manager->shaderCount] = *shader;
     manager->shaderCount++;
@@ -572,24 +527,21 @@ Result addShader(ResourceManager *manager, const Shader *shader, ShaderKey *key)
 /* ---------- Materials ---------- */
 
 Result addMaterial(ResourceManager *manager, const CPUMaterial *material, MaterialKey *key) {
-    if (manager == NULL || material == NULL || key == NULL)
-        return RESULT_ERR_NULL_POINTER;
+    if (manager == NULL || material == NULL || key == NULL) return RESULT_ERR_NULL_POINTER;
 
     *key = MaterialKeyNone;
 
     if (manager->materialCount >= manager->materialCapacity) {
-        Result r = growArray((void **) &manager->material,
-            &manager->materialCapacity,
-            sizeof(*manager->material));
+        Result r = growArray((void **)&manager->material, &manager->materialCapacity, sizeof(*manager->material));
         if (r != RESULT_OK) return r;
     }
 
-    MaterialEntry *entry = (MaterialEntry *) calloc(1, sizeof(*entry));
+    MaterialEntry *entry = (MaterialEntry *)calloc(1, sizeof(*entry));
     if (entry == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     uint64_t k = newKey();
     entry->key.key = k;
-    entry->index = (uint64_t) manager->materialCount;
+    entry->index = (uint64_t)manager->materialCount;
 
     manager->material[manager->materialCount] = *material;
     manager->materialCount++;
@@ -600,8 +552,7 @@ Result addMaterial(ResourceManager *manager, const CPUMaterial *material, Materi
     return RESULT_OK;
 }
 
-Result resolveCPUTexture(const ResourceManager *manager, CPUTextureKey key,
-    const GPUTexture **out) {
+Result resolveCPUTexture(const ResourceManager *manager, CPUTextureKey key, const GPUTexture **out) {
     if (manager == NULL || out == NULL) return RESULT_ERR_NULL_POINTER;
 
     *out = NULL;
@@ -610,8 +561,7 @@ Result resolveCPUTexture(const ResourceManager *manager, CPUTextureKey key,
 
     CPUTextureEntry *entry = NULL;
     HASH_FIND(hh, manager->cpuTextureHash, &key, sizeof(key), entry);
-    if (entry == NULL || entry->defaultGPUKey.key == 0)
-        return RESULT_ERR_INVALID_ARG;
+    if (entry == NULL || entry->defaultGPUKey.key == 0) return RESULT_ERR_INVALID_ARG;
 
     const GPUTexture *gpu = getGPUTexture(manager, entry->defaultGPUKey);
     if (gpu == NULL) return RESULT_ERR_INVALID_ARG;
@@ -620,13 +570,9 @@ Result resolveCPUTexture(const ResourceManager *manager, CPUTextureKey key,
     return RESULT_OK;
 }
 
-Result resolveGPUMaterial(const ResourceManager *manager, MaterialKey key,
-    GPUMaterial *out) {
+Result resolveGPUMaterial(const ResourceManager *manager, MaterialKey key, GPUMaterial *out) {
     if (manager == NULL || out == NULL) return RESULT_ERR_NULL_POINTER;
-    *out = (GPUMaterial)
-    {
-        0
-    };
+    *out = (GPUMaterial){0};
 
     const CPUMaterial *material = getMaterial(manager, key);
     if (material == NULL) return RESULT_ERR_INVALID_ARG;
@@ -636,8 +582,7 @@ Result resolveGPUMaterial(const ResourceManager *manager, MaterialKey key,
     out->metallic = material->metallic;
     out->alpha = material->alpha;
 
-    const GPUTexture *fallback =
-        getGPUTexture(manager, manager->defaultWhiteTexture);
+    const GPUTexture *fallback = getGPUTexture(manager, manager->defaultWhiteTexture);
     if (fallback == NULL) return RESULT_ERR_INVALID_ARG;
 
     const GPUTexture *texture;

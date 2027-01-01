@@ -1,9 +1,9 @@
-/* 
+/*
  * camera.c
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/19/2026
  */
@@ -34,21 +34,11 @@ void getProjectionMatrix(Camera *camera, mat4 *projectionMatrix) {
 
 void getViewMatrix(Camera *camera, mat4 *viewMatrix) {
     vec3 front = {
-        cosf(camera->pitch) * cosf(camera->yaw),
-        sinf(camera->pitch),
-        cosf(camera->pitch) * sinf(camera->yaw)
-    };
+        cosf(camera->pitch) * cosf(camera->yaw), sinf(camera->pitch), cosf(camera->pitch) * sinf(camera->yaw)};
     glm_vec3_normalize(front);
 
     vec3 target;
     glm_vec3_add(camera->position, front, target);
 
-    glm_lookat(camera->position, target, (vec3)
-    {
-        0.f, 1.f, 0.f
-    }
-    ,
-    *viewMatrix
-    )
-    ;
+    glm_lookat(camera->position, target, (vec3){0.f, 1.f, 0.f}, *viewMatrix);
 }

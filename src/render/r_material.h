@@ -1,9 +1,9 @@
-/* 
+/*
  * r_material.h
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/19/2026
  */
@@ -34,4 +34,4 @@ typedef struct {
 
 void useMaterial(const Shader *shader, const GPUMaterial *m);
 
-#endif //QUAD_R_MATERIAL_H
+#endif // QUAD_R_MATERIAL_H

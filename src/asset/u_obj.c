@@ -1,19 +1,19 @@
-/* 
+/*
  * u_obj.c
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/19/2026
  */
 // #define TOBJ_ENABLE_FILE_IO
-#include "tiny_obj_c.h"
 #include "u_obj.h"
+#include "tiny_obj_c.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
 
 static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
     memset(mesh, 0, sizeof(*mesh));
@@ -27,7 +27,8 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
     }
 
     size_t cap = 16;
-    while (cap < total_indices * 2) cap <<= 1;
+    while (cap < total_indices * 2)
+        cap <<= 1;
     size_t mask = cap - 1;
 
     typedef struct {
@@ -37,13 +38,14 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
         unsigned int out;
     } dedup_entry;
 
-    dedup_entry *tab = (dedup_entry *) calloc(cap, sizeof(dedup_entry));
+    dedup_entry *tab = (dedup_entry *)calloc(cap, sizeof(dedup_entry));
     if (!tab) return -1;
-    for (size_t i = 0; i < cap; i++) tab[i].vi = -1;
+    for (size_t i = 0; i < cap; i++)
+        tab[i].vi = -1;
 
     size_t out_vc = 0;
 
-    unsigned int *tmp_indices = (unsigned int *) malloc(total_indices * sizeof(unsigned int));
+    unsigned int *tmp_indices = (unsigned int *)malloc(total_indices * sizeof(unsigned int));
     if (!tmp_indices) {
         free(tab);
         return -1;
@@ -59,9 +61,8 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
             int ti = idx.texcoord_index;
             int ni = idx.normal_index;
 
-            size_t slot = ((size_t) vi * 1315423911u ^
-                           (size_t) (ti + 1) * 2654435761u ^
-                           (size_t) (ni + 1) * 2246822519u) & mask;
+            size_t slot =
+                ((size_t)vi * 1315423911u ^ (size_t)(ti + 1) * 2654435761u ^ (size_t)(ni + 1) * 2246822519u) & mask;
 
             while (tab[slot].vi != -1) {
                 if (tab[slot].vi == vi && tab[slot].ti == ti && tab[slot].ni == ni) break;
@@ -71,7 +72,7 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
             if (tab[slot].vi == -1) {
                 tab[slot].vi = vi;
                 tab[slot].ti = ti;
-                tab[slot].out = (unsigned int) out_vc;
+                tab[slot].out = (unsigned int)out_vc;
                 out_vc++;
             }
             tmp_indices[idx_pos++] = tab[slot].out;
@@ -81,7 +82,7 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
     free(tab);
 
     mesh->vc = out_vc;
-    mesh->positions = (float *) malloc(out_vc * 3 * sizeof(float));
+    mesh->positions = (float *)malloc(out_vc * 3 * sizeof(float));
     if (!mesh->positions) {
         free(tmp_indices);
         return -1;
@@ -92,7 +93,7 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
     int has_norm = (scene->attrib.normals.count > 0);
 
     if (has_uv) {
-        mesh->uvs = (float *) malloc(out_vc * 2 * sizeof(float));
+        mesh->uvs = (float *)malloc(out_vc * 2 * sizeof(float));
         if (!mesh->uvs) {
             free(mesh->positions);
             free(tmp_indices);
@@ -100,7 +101,7 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
         }
     }
     if (has_col) {
-        mesh->colors = (float *) malloc(out_vc * 4 * sizeof(float));
+        mesh->colors = (float *)malloc(out_vc * 4 * sizeof(float));
         if (!mesh->colors) {
             free(mesh->uvs);
             free(mesh->positions);
@@ -109,7 +110,7 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
         }
     }
     if (has_norm) {
-        mesh->normals = (float *) malloc(out_vc * 3 * sizeof(float));
+        mesh->normals = (float *)malloc(out_vc * 3 * sizeof(float));
         if (!mesh->normals) {
             free(mesh->colors);
             free(mesh->uvs);
@@ -119,7 +120,7 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
         }
     }
 
-    tab = (dedup_entry *) calloc(cap, sizeof(dedup_entry));
+    tab = (dedup_entry *)calloc(cap, sizeof(dedup_entry));
     if (!tab) {
         free(mesh->normals);
         free(mesh->colors);
@@ -128,7 +129,8 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
         free(tmp_indices);
         return -1;
     }
-    for (size_t i = 0; i < cap; i++) tab[i].vi = -1;
+    for (size_t i = 0; i < cap; i++)
+        tab[i].vi = -1;
 
     size_t next_out = 0;
     for (size_t s = 0; s < scene->num_shapes; s++) {
@@ -139,9 +141,8 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
             int ti = idx.texcoord_index;
             int ni = idx.normal_index;
 
-            size_t slot = ((size_t) vi * 1315423911u ^
-                           (size_t) (ti + 1) * 2654435761u ^
-                           (size_t) (ni + 1) * 2246822519u) & mask;
+            size_t slot =
+                ((size_t)vi * 1315423911u ^ (size_t)(ti + 1) * 2654435761u ^ (size_t)(ni + 1) * 2246822519u) & mask;
 
             while (tab[slot].vi != -1) {
                 if (tab[slot].vi == vi && tab[slot].ti == ti && tab[slot].ni == ni) break;
@@ -151,15 +152,15 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
             if (tab[slot].vi == -1) {
                 tab[slot].vi = vi;
                 tab[slot].ti = ti;
-                tab[slot].out = (unsigned int) next_out;
+                tab[slot].out = (unsigned int)next_out;
 
-                const float *vp = scene->attrib.vertices.ptr + (size_t) vi * 3;
+                const float *vp = scene->attrib.vertices.ptr + (size_t)vi * 3;
                 mesh->positions[next_out * 3 + 0] = vp[0];
                 mesh->positions[next_out * 3 + 1] = vp[1];
                 mesh->positions[next_out * 3 + 2] = vp[2];
 
                 if (has_uv && ti >= 0) {
-                    const float *tp = scene->attrib.texcoords.ptr + (size_t) ti * 2;
+                    const float *tp = scene->attrib.texcoords.ptr + (size_t)ti * 2;
                     mesh->uvs[next_out * 2 + 0] = tp[0];
                     mesh->uvs[next_out * 2 + 1] = tp[1];
                 } else if (has_uv) {
@@ -168,8 +169,8 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
                 }
 
                 if (has_col) {
-                    if ((size_t) vi * 3 + 2 < scene->attrib.colors.count) {
-                        const float *cp = scene->attrib.colors.ptr + (size_t) vi * 3;
+                    if ((size_t)vi * 3 + 2 < scene->attrib.colors.count) {
+                        const float *cp = scene->attrib.colors.ptr + (size_t)vi * 3;
                         mesh->colors[next_out * 4 + 0] = cp[0];
                         mesh->colors[next_out * 4 + 1] = cp[1];
                         mesh->colors[next_out * 4 + 2] = cp[2];
@@ -181,7 +182,7 @@ static int scene_to_mesh(const tobj_scene_f *scene, CPUMesh *mesh) {
                 }
 
                 if (has_norm && ni >= 0) {
-                    const float *np = scene->attrib.normals.ptr + (size_t) ni * 3;
+                    const float *np = scene->attrib.normals.ptr + (size_t)ni * 3;
                     mesh->normals[next_out * 3 + 0] = np[0];
                     mesh->normals[next_out * 3 + 1] = np[1];
                     mesh->normals[next_out * 3 + 2] = np[2];
@@ -225,8 +226,7 @@ int loadObjMesh(const char *path, CPUMesh *out, char *errbuf, size_t errbuf_size
                 memcpy(errbuf, diag.err, n);
                 errbuf[n] = '\0';
             } else {
-                snprintf(errbuf, errbuf_size, "tinyobj_c load failed: %s",
-                    tobj_result_string(r));
+                snprintf(errbuf, errbuf_size, "tinyobj_c load failed: %s", tobj_result_string(r));
             }
         }
         tobj_diag_free(&diag, NULL);

@@ -1,9 +1,9 @@
-/* 
+/*
  * re_texture.c
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/22/2026
  */
@@ -41,16 +41,14 @@ Result loadGPUTexture(const CPUTexture *cpu, GPUTexture *gpu, const TextureOptio
     glGenTextures(1, &gpu->id);
     glBindTexture(GL_TEXTURE_2D, gpu->id);
 
-    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA,
-        cpu->w, cpu->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, cpu->data);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, cpu->w, cpu->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, cpu->data);
 
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, options.wrapS);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, options.wrapT);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, options.minFilter);
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, options.magFilter);
 
-    if (options.generateMipmap)
-        glGenerateMipmap(GL_TEXTURE_2D);
+    if (options.generateMipmap) glGenerateMipmap(GL_TEXTURE_2D);
 
     return RESULT_OK;
 }

@@ -1,9 +1,9 @@
-/* 
+/*
  * g_player.h
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/19/2026
  */
@@ -22,4 +22,4 @@ typedef struct {
 
 void setPlayerPosition(Player *player, vec3 position);
 
-#endif //QUAD_G_PLAYER_H
+#endif // QUAD_G_PLAYER_H

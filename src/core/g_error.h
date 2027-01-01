@@ -1,9 +1,9 @@
-/* 
+/*
  * g_error.h
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/19/2026
  */
@@ -65,4 +65,4 @@ typedef enum {
     RESULT_ERR_FONT_LOAD = 950,
 } Result;
 
-#endif //QUAD_G_ERROR_H
+#endif // QUAD_G_ERROR_H

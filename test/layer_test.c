@@ -19,17 +19,9 @@ static void test_add_layer(void) {
     LayerStack stack;
     initLayerStack(&stack);
 
-    Layer a = {
-        .name = "A",
-        .ops = {0},
-        .user = NULL
-    };
+    Layer a = {.name = "A", .ops = {0}, .user = NULL};
 
-    Layer b = {
-        .name = "B",
-        .ops = {0},
-        .user = NULL
-    };
+    Layer b = {.name = "B", .ops = {0}, .user = NULL};
 
     addLayer(&stack, &a);
     addLayer(&stack, &b);
@@ -48,7 +40,7 @@ static void test_add_layer(void) {
 static unsigned int join_count = 0;
 
 static Result test_join(Layer *self) {
-    (void) self;
+    (void)self;
 
     join_count++;
 
@@ -61,23 +53,9 @@ static void test_add(void) {
 
     join_count = 0;
 
-    Layer a = {
-        .name = "A",
-        .ops = {
-            .join = test_join,
-            .leave = NULL
-        },
-        .user = NULL
-    };
+    Layer a = {.name = "A", .ops = {.join = test_join, .leave = NULL}, .user = NULL};
 
-    Layer b = {
-        .name = "B",
-        .ops = {
-            .join = test_join,
-            .leave = NULL
-        },
-        .user = NULL
-    };
+    Layer b = {.name = "B", .ops = {.join = test_join, .leave = NULL}, .user = NULL};
 
     addLayer(&stack, &a);
     addLayer(&stack, &b);
@@ -90,7 +68,7 @@ static void test_add(void) {
 static unsigned int leave_count = 0;
 
 static void test_leave(Layer *self) {
-    (void) self;
+    (void)self;
     leave_count++;
 }
 
@@ -100,23 +78,9 @@ static void test_destroy(void) {
 
     leave_count = 0;
 
-    Layer a = {
-        .name = "A",
-        .ops = {
-            .join = NULL,
-            .leave = test_leave
-        },
-        .user = NULL
-    };
+    Layer a = {.name = "A", .ops = {.join = NULL, .leave = test_leave}, .user = NULL};
 
-    Layer b = {
-        .name = "B",
-        .ops = {
-            .join = NULL,
-            .leave = test_leave
-        },
-        .user = NULL
-    };
+    Layer b = {.name = "B", .ops = {.join = NULL, .leave = test_leave}, .user = NULL};
 
     addLayer(&stack, &a);
     addLayer(&stack, &b);
@@ -127,8 +91,7 @@ static void test_destroy(void) {
 }
 
 int main(void) {
-    if (CU_initialize_registry() != CUE_SUCCESS)
-        return CU_get_error();
+    if (CU_initialize_registry() != CUE_SUCCESS) return CU_get_error();
 
     CU_pSuite suite = CU_add_suite("LayerStack", NULL, NULL);
 

@@ -1,9 +1,9 @@
-/* 
+/*
  * re_mesh.h
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/22/2026
  */
@@ -31,4 +31,4 @@ void releaseCPUMesh(CPUMesh *mesh);
 
 Result loadGPUMesh(const CPUMesh *cpu, GPUMesh *gpu);
 
-#endif //QUAD_RE_MESH_H
+#endif // QUAD_RE_MESH_H

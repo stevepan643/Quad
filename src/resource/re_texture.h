@@ -1,9 +1,9 @@
-/* 
+/*
  * re_texture.h
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/22/2026
  */
@@ -38,4 +38,4 @@ void releaseCPUTexture(const CPUTexture *texture);
 
 Result loadGPUTexture(const CPUTexture *cpu, GPUTexture *gpu, TextureOptions options);
 
-#endif //QUAD_RE_TEXTURE_H
+#endif // QUAD_RE_TEXTURE_H

@@ -1,9 +1,9 @@
-/* 
+/*
  * g_cursor.c
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/30/2026
  */
@@ -18,8 +18,8 @@ void initCursor(Cursor *cursor, GLFWwindow *window) {
 
     double x, y;
     glfwGetCursorPos(window, &x, &y);
-    cursor->position[0] = (float) x;
-    cursor->position[1] = (float) y;
+    cursor->position[0] = (float)x;
+    cursor->position[1] = (float)y;
 }
 
 void cursorSetTracking(Cursor *cursor, bool tracking) {
@@ -35,15 +35,14 @@ void cursorSetHidden(Cursor *cursor, bool hidden) {
     if (cursor->hidden == hidden) return;
 
     cursor->hidden = hidden;
-    glfwSetInputMode(cursor->window, GLFW_CURSOR,
-        hidden ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+    glfwSetInputMode(cursor->window, GLFW_CURSOR, hidden ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
 
     cursor->hasLastPosition = false;
 }
 
 void cursorOnMove(Cursor *cursor, double x, double y) {
-    float fx = (float) x;
-    float fy = (float) y;
+    float fx = (float)x;
+    float fy = (float)y;
 
     cursor->position[0] = fx;
     cursor->position[1] = fy;

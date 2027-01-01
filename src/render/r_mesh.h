@@ -1,9 +1,9 @@
-/* 
+/*
  * r_mesh.h
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/18/2026
  */

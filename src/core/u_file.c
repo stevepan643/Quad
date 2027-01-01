@@ -1,9 +1,9 @@
-/* 
+/*
  * u_file.c
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/18/2026
  */
@@ -39,20 +39,20 @@ Result readFile(const char *fileName, char **content, size_t *length) {
     }
     rewind(f);
 
-    buffer = malloc((size_t) fsize + 1);
+    buffer = malloc((size_t)fsize + 1);
     if (!buffer) {
         result = RESULT_ERR_OUT_OF_MEMORY;
         goto cleanup;
     }
 
-    if (fread(buffer, 1, (size_t) fsize, f) != (size_t) fsize) {
+    if (fread(buffer, 1, (size_t)fsize, f) != (size_t)fsize) {
         result = RESULT_ERR_IO_READ;
         goto cleanup;
     }
     buffer[fsize] = '\0';
 
     *content = buffer;
-    if (length != NULL) *length = (size_t) fsize;
+    if (length != NULL) *length = (size_t)fsize;
     buffer = NULL;
 
 cleanup:

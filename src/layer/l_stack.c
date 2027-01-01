@@ -1,9 +1,9 @@
-/* 
+/*
  * l_stack.c
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/29/2026
  */
@@ -26,8 +26,7 @@ Result initLayerStack(LayerStack *layerStack) {
 
 void destroyLayerStack(LayerStack *layerStack) {
     for (size_t i = 0; i < layerStack->count; i++) {
-        if (layerStack->layers[i].ops.leave != NULL)
-            layerStack->layers[i].ops.leave(&layerStack->layers[i]);
+        if (layerStack->layers[i].ops.leave != NULL) layerStack->layers[i].ops.leave(&layerStack->layers[i]);
     }
     free(layerStack->layers);
     layerStack->layers = NULL;
@@ -45,15 +44,13 @@ Result addLayer(LayerStack *layerStack, Layer *layer) {
 
 void updateLayerStack(LayerStack *layerStack, float delta) {
     for (size_t i = 0; i < layerStack->count; i++) {
-        if (layerStack->layers[i].ops.update != NULL)
-            layerStack->layers[i].ops.update(&layerStack->layers[i], delta);
+        if (layerStack->layers[i].ops.update != NULL) layerStack->layers[i].ops.update(&layerStack->layers[i], delta);
     }
 }
 
 void drawLayerStack(LayerStack *layerStack) {
     for (size_t i = 0; i < layerStack->count; i++) {
-        if (layerStack->layers[i].ops.draw != NULL)
-            layerStack->layers[i].ops.draw(&layerStack->layers[i]);
+        if (layerStack->layers[i].ops.draw != NULL) layerStack->layers[i].ops.draw(&layerStack->layers[i]);
     }
 }
 

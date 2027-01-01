@@ -21,7 +21,7 @@ void releaseGPUMesh(const GPUMesh *mesh) {
 void drawMesh(const GPUMesh *mesh) {
     glBindVertexArray(mesh->vao);
     if (mesh->ebo)
-        glDrawElements(mesh->mode, mesh->index_count, GL_UNSIGNED_INT, (void *) 0);
+        glDrawElements(mesh->mode, mesh->index_count, GL_UNSIGNED_INT, (void *)0);
     else
         glDrawArrays(mesh->mode, 0, mesh->vertex_count);
     glBindVertexArray(0);

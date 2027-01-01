@@ -21,10 +21,10 @@
 #include "layer/l_stack.h"
 #include "physics/p_physics.h"
 
-#define FIXED_DT    (1.0f / 60.0f)
-#define GRAVITY     9.8f
-#define JUMP_SPEED  5.0f
-#define MOVE_SPEED  7.5f
+#define FIXED_DT (1.0f / 60.0f)
+#define GRAVITY 9.8f
+#define JUMP_SPEED 5.0f
+#define MOVE_SPEED 7.5f
 
 typedef struct {
     vec3 position;
@@ -92,9 +92,7 @@ typedef struct {
     Game *game;
 } Scene;
 
-static Result prepareTexture(ResourceManager *rm, const char *path,
-    TextureOptions options,
-    CPUTextureKey *outKey) {
+static Result prepareTexture(ResourceManager *rm, const char *path, TextureOptions options, CPUTextureKey *outKey) {
     CPUTexture cpu = {0};
     Result r = loadCPUTexture(path, &cpu);
     if (r != RESULT_OK) return r;
@@ -182,24 +180,11 @@ static void makeSightMesh(CPUMesh *m) {
 
     const float h = 0.5f;
 
-    const float vertices[] = {
-        -h, -h, 0.f,
-        h, -h, 0.f,
-        h, h, 0.f,
-        -h, h, 0.f
-    };
+    const float vertices[] = {-h, -h, 0.f, h, -h, 0.f, h, h, 0.f, -h, h, 0.f};
 
-    const float uvs[] = {
-        0.f, 0.f,
-        1.f, 0.f,
-        1.f, 1.f,
-        0.f, 1.f
-    };
+    const float uvs[] = {0.f, 0.f, 1.f, 0.f, 1.f, 1.f, 0.f, 1.f};
 
-    const unsigned int indices[] = {
-        0, 1, 2,
-        0, 2, 3
-    };
+    const unsigned int indices[] = {0, 1, 2, 0, 2, 3};
 
     memcpy(m->positions, vertices, sizeof(vertices));
     memcpy(m->uvs, uvs, sizeof(uvs));
@@ -207,10 +192,8 @@ static void makeSightMesh(CPUMesh *m) {
 }
 
 static void initScene(Scene *scene, ResourceManager *rm) {
-    Shader shader = newShader("resources/shaders/shader.vert",
-        "resources/shaders/shader.frag");
-    Shader sightShader = newShader("resources/shaders/sight.vert",
-        "resources/shaders/sight.frag");
+    Shader shader = newShader("resources/shaders/shader.vert", "resources/shaders/shader.frag");
+    Shader sightShader = newShader("resources/shaders/sight.vert", "resources/shaders/sight.frag");
     ShaderKey shaderKey = ShaderKeyNone;
     if (addShader(rm, &shader, &shaderKey) != RESULT_OK) {
         deleteShader(&shader);
@@ -225,8 +208,7 @@ static void initScene(Scene *scene, ResourceManager *rm) {
     }
     scene->sightShader = shaderKey;
 
-    Shader lightShader = newShader("resources/shaders/light.vert",
-        "resources/shaders/light.frag");
+    Shader lightShader = newShader("resources/shaders/light.vert", "resources/shaders/light.frag");
     ShaderKey lightShaderKey = ShaderKeyNone;
     if (addShader(rm, &lightShader, &lightShaderKey) != RESULT_OK) {
         deleteShader(&lightShader);
@@ -243,43 +225,39 @@ static void initScene(Scene *scene, ResourceManager *rm) {
     CPUTextureKey sightTexKey = CPUTextureKeyNone;
 
     if (prepareTexture(rm, "resources/textures/plane3.jpg",
-            (TextureOptions){
-                .minFilter = GL_LINEAR_MIPMAP_LINEAR,
+            (TextureOptions){.minFilter = GL_LINEAR_MIPMAP_LINEAR,
                 .magFilter = GL_LINEAR,
                 .wrapS = GL_REPEAT,
                 .wrapT = GL_REPEAT,
-                .generateMipmap = true
-            }, &planeKey) != RESULT_OK)
+                .generateMipmap = true},
+            &planeKey) != RESULT_OK)
         printf("Failed to load plane3.jpg");
 
     if (prepareTexture(rm, "resources/textures/container2.png",
-            (TextureOptions){
-                .minFilter = GL_LINEAR_MIPMAP_LINEAR,
+            (TextureOptions){.minFilter = GL_LINEAR_MIPMAP_LINEAR,
                 .magFilter = GL_LINEAR,
                 .wrapS = GL_REPEAT,
                 .wrapT = GL_REPEAT,
-                .generateMipmap = true
-            }, &cubeTexKey) != RESULT_OK)
+                .generateMipmap = true},
+            &cubeTexKey) != RESULT_OK)
         printf("Failed to load container2.png");
 
     if (prepareTexture(rm, "resources/textures/container2_specular.png",
-            (TextureOptions){
-                .minFilter = GL_LINEAR_MIPMAP_LINEAR,
+            (TextureOptions){.minFilter = GL_LINEAR_MIPMAP_LINEAR,
                 .magFilter = GL_LINEAR,
                 .wrapS = GL_REPEAT,
                 .wrapT = GL_REPEAT,
-                .generateMipmap = true
-            }, &cubeSpecKey) != RESULT_OK)
+                .generateMipmap = true},
+            &cubeSpecKey) != RESULT_OK)
         printf("Failed to load container2_specular.png");
 
     if (prepareTexture(rm, "resources/textures/sight.png",
-            (TextureOptions){
-                .minFilter = GL_NEAREST,
+            (TextureOptions){.minFilter = GL_NEAREST,
                 .magFilter = GL_NEAREST,
                 .wrapS = GL_CLAMP_TO_EDGE,
                 .wrapT = GL_CLAMP_TO_EDGE,
-                .generateMipmap = false
-            }, &sightTexKey) != RESULT_OK)
+                .generateMipmap = false},
+            &sightTexKey) != RESULT_OK)
         printf("Failed to load sight.png");
 
     /* ---------- Materials (CPU descriptors, only keys in Scene) ---------- */
@@ -287,15 +265,13 @@ static void initScene(Scene *scene, ResourceManager *rm) {
     CPUMaterial planeMat = newCPUMaterial();
     planeMat.albedoMap = planeKey;
     MaterialKey planeMatKey = MaterialKeyNone;
-    if (addMaterial(rm, &planeMat, &planeMatKey) != RESULT_OK)
-        printf("Failed to add plane material");
+    if (addMaterial(rm, &planeMat, &planeMatKey) != RESULT_OK) printf("Failed to add plane material");
 
     CPUMaterial cubeMat = newCPUMaterial();
     cubeMat.albedoMap = cubeTexKey;
     cubeMat.specularMap = cubeSpecKey;
     MaterialKey cubeMatKey = MaterialKeyNone;
-    if (addMaterial(rm, &cubeMat, &cubeMatKey) != RESULT_OK)
-        printf("Failed to add cube material");
+    if (addMaterial(rm, &cubeMat, &cubeMatKey) != RESULT_OK) printf("Failed to add cube material");
 
     CPUMaterial sightMat = newCPUMaterial();
     sightMat.albedoMap = sightTexKey;
@@ -303,16 +279,14 @@ static void initScene(Scene *scene, ResourceManager *rm) {
     sightMat.baseColor[1] = 1.0f;
     sightMat.baseColor[2] = 0.3f;
     MaterialKey sightMatKey = MaterialKeyNone;
-    if (addMaterial(rm, &sightMat, &sightMatKey) != RESULT_OK)
-        printf("Failed to add sight material");
+    if (addMaterial(rm, &sightMat, &sightMatKey) != RESULT_OK) printf("Failed to add sight material");
 
     CPUMaterial lightMat = newCPUMaterial();
     lightMat.baseColor[0] = 1.0f;
     lightMat.baseColor[1] = 1.0f;
     lightMat.baseColor[2] = 1.0f;
     MaterialKey lightMatKey = MaterialKeyNone;
-    if (addMaterial(rm, &lightMat, &lightMatKey) != RESULT_OK)
-        printf("Failed to add light material");
+    if (addMaterial(rm, &lightMat, &lightMatKey) != RESULT_OK) printf("Failed to add light material");
 
     /* ---------- Meshes ---------- */
 
@@ -320,15 +294,13 @@ static void initScene(Scene *scene, ResourceManager *rm) {
 
     CPUMesh sightCPUMesh = {0};
     makeSightMesh(&sightCPUMesh);
-    if (prepareMesh(rm, &sightCPUMesh, &sightMeshKey) != RESULT_OK)
-        printf("Failed to upload sight mesh");
+    if (prepareMesh(rm, &sightCPUMesh, &sightMeshKey) != RESULT_OK) printf("Failed to upload sight mesh");
 
     GPUMeshKey cubeMeshKey = GPUMeshKeyNone;
 
     CPUMesh cubeCPUMesh = {0};
     if (loadObjMesh("resources/models/cube.obj", &cubeCPUMesh, NULL, 0) == 0) {
-        if (prepareMesh(rm, &cubeCPUMesh, &cubeMeshKey) != RESULT_OK)
-            printf("Failed to upload cube mesh");
+        if (prepareMesh(rm, &cubeCPUMesh, &cubeMeshKey) != RESULT_OK) printf("Failed to upload cube mesh");
     } else {
         printf("Failed to load cube.obj");
     }
@@ -374,12 +346,8 @@ static void initScene(Scene *scene, ResourceManager *rm) {
 
     /* ---------- Player / checkpoint ---------- */
 
-    scene->player = (Player){
-        .position = {0.f, 3.f, 0.f},
-        .velocity = {0.f, 0.f, 0.f},
-        .onGround = false,
-        .halfHeight = 1.5f
-    };
+    scene->player =
+        (Player){.position = {0.f, 3.f, 0.f}, .velocity = {0.f, 0.f, 0.f}, .onGround = false, .halfHeight = 1.5f};
 
     /* ---------- Physics world ---------- */
 
@@ -390,26 +358,17 @@ static void initScene(Scene *scene, ResourceManager *rm) {
     }
 
     for (size_t i = 0; i < sizeof(k_levelBlocks) / sizeof(k_levelBlocks[0]); ++i) {
-        createBox(scene->physics,
-            .type = RIGID_BODY_TYPE_STATIC,
-            .halfExtents = { k_levelBlocks[i].scale[0],
-            k_levelBlocks[i].scale[1],
-            k_levelBlocks[i].scale[2] },
-            .position = { k_levelBlocks[i].position[0],
-            k_levelBlocks[i].position[1],
-            k_levelBlocks[i].position[2] });
+        createBox(scene->physics, .type = RIGID_BODY_TYPE_STATIC,
+            .halfExtents = {k_levelBlocks[i].scale[0], k_levelBlocks[i].scale[1], k_levelBlocks[i].scale[2]},
+            .position = {k_levelBlocks[i].position[0], k_levelBlocks[i].position[1], k_levelBlocks[i].position[2]});
     }
 
-    createBox(scene->physics,
-        .type = RIGID_BODY_TYPE_STATIC,
-        .halfExtents = { 0.8f, 0.8f, 0.8f },
-        .position = { k_lightPosition[0], k_lightPosition[1], k_lightPosition[2] });
+    createBox(scene->physics, .type = RIGID_BODY_TYPE_STATIC, .halfExtents = {0.8f, 0.8f, 0.8f},
+        .position = {k_lightPosition[0], k_lightPosition[1], k_lightPosition[2]});
 
-    scene->playerCharacter = createCharacter(scene->physics,
-        scene->player.halfHeight * 2.0f, 0.4f,
-        scene->player.position);
-    if (!scene->playerCharacter)
-        printf("Failed to create player character\n");
+    scene->playerCharacter =
+        createCharacter(scene->physics, scene->player.halfHeight * 2.0f, 0.4f, scene->player.position);
+    if (!scene->playerCharacter) printf("Failed to create player character\n");
 
     scene->physicsAccumulator = 0.0f;
     glm_vec3_copy(scene->player.position, scene->prevPlayerPosition);
@@ -419,10 +378,7 @@ static void freeScene(const Scene *scene) {
     free(scene->objects);
 }
 
-static void drawSceneObject(Game *game,
-    ShaderKey shaderKey,
-    const SceneObject *object,
-    const FrameUniforms *uniforms) {
+static void drawSceneObject(Game *game, ShaderKey shaderKey, const SceneObject *object, const FrameUniforms *uniforms) {
     if (object->mesh.key == 0 || object->material.key == 0) return;
 
     const GPUMesh *mesh = getGPUMesh(&game->manager, object->mesh);
@@ -432,22 +388,19 @@ static void drawSceneObject(Game *game,
     if (shader == NULL) return;
 
     GPUMaterial material;
-    if (resolveGPUMaterial(&game->manager, object->material, &material) != RESULT_OK)
-        return;
+    if (resolveGPUMaterial(&game->manager, object->material, &material) != RESULT_OK) return;
 
     useShader(shader);
     glUniformMatrix4fv(shader->u_view, 1, GL_FALSE, &uniforms->view[0][0]);
     glUniformMatrix4fv(shader->u_projection, 1, GL_FALSE, &uniforms->projection[0][0]);
     glUniformMatrix4fv(shader->u_model, 1, GL_FALSE, &object->model[0][0]);
 
-    if (shader->u_cameraPos != -1)
-        glUniform3fv(shader->u_cameraPos, 1, uniforms->cameraPos);
+    if (shader->u_cameraPos != -1) glUniform3fv(shader->u_cameraPos, 1, uniforms->cameraPos);
 
     GLint lightPosLoc = glGetUniformLocation(shader->id, "u_lightPos");
-    if (lightPosLoc != -1)
-        glUniform3fv(lightPosLoc, 1, k_lightPosition);
+    if (lightPosLoc != -1) glUniform3fv(lightPosLoc, 1, k_lightPosition);
 
-    if (shader->u_normalMatrix != (GLuint) -1) {
+    if (shader->u_normalMatrix != (GLuint)-1) {
         mat3 upper, normalMatrix;
         for (int c = 0; c < 3; c++)
             for (int r = 0; r < 3; r++)
@@ -469,10 +422,8 @@ static void drawSight(Game *game, Scene *scene, const float width, const float h
     glm_ortho(0.f, width, height, 0.f, -1.f, 1.f, frame.projection);
 
     glm_mat4_identity(scene->sight.model);
-    glm_translate(scene->sight.model,
-        (vec3){width * 0.5f, height * 0.5f, 0.f});
-    glm_scale(scene->sight.model,
-        (vec3){32.f, 32.f, 1.f});
+    glm_translate(scene->sight.model, (vec3){width * 0.5f, height * 0.5f, 0.f});
+    glm_scale(scene->sight.model, (vec3){32.f, 32.f, 1.f});
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -487,15 +438,15 @@ static void drawSight(Game *game, Scene *scene, const float width, const float h
 }
 
 static void inLoop(Game *game, float dt, float time, void *user) {
-    (void) game;
-    (void) time;
+    (void)game;
+    (void)time;
     LayerStack *stack = user;
     updateLayerStack(stack, dt);
     drawLayerStack(stack);
 }
 
 static void cameraUpdate(Layer *self, float delta) {
-    (void) delta;
+    (void)delta;
     Scene *scene = self->user;
     Game *game = scene->game;
     Player *p = &scene->player;
@@ -522,7 +473,7 @@ static void renderDraw(Layer *self) {
         drawSceneObject(game, scene->shader, &scene->objects[i], &frame);
     }
     drawSceneObject(game, scene->lightShader, &scene->light, &frame);
-    drawSight(game, scene, (float) game->width, (float) game->height);
+    drawSight(game, scene, (float)game->width, (float)game->height);
 }
 
 static void playerUpdate(Layer *self, float delta) {
@@ -562,8 +513,7 @@ static void playerUpdate(Layer *self, float delta) {
     p->velocity[2] = horizVel[2];
 
     static bool jumpPending = false;
-    if (game->cursor.hidden && game->input.keys[QUAD_KEY_SPACE].pressed)
-        jumpPending = true;
+    if (game->cursor.hidden && game->input.keys[QUAD_KEY_SPACE].pressed) jumpPending = true;
 
     scene->physicsAccumulator += delta;
 
@@ -593,8 +543,7 @@ static void playerUpdate(Layer *self, float delta) {
         scene->physicsAccumulator -= FIXED_DT;
         ++steps;
     }
-    if (steps == 8)
-        scene->physicsAccumulator = 0.0f;
+    if (steps == 8) scene->physicsAccumulator = 0.0f;
 
     p->onGround = characterOnGround(scene->physics, ch);
 }
@@ -609,7 +558,7 @@ static Result cursorJoin(Layer *self) {
 
 static void cursorUpdate(Layer *self, float delta) {
     Game *game = self->user;
-    (void) delta;
+    (void)delta;
 
     if (game->input.keys[QUAD_KEY_ESC].pressed) {
         bool enable = !game->cursor.tracking;

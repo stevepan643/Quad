@@ -1,9 +1,9 @@
-/* 
+/*
  * r_shader.c
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/18/2026
  */
@@ -23,11 +23,11 @@ Shader newShader(const char *vertex, const char *fragment) {
     if (readFile(fragment, &fragmentShaderSource, NULL)) fprintf(stdout, "File read error\n");
 
     Shader shader = {0};
-    shader.u_model = (GLuint) - 1;
-    shader.u_view = (GLuint) - 1;
-    shader.u_projection = (GLuint) - 1;
-    shader.u_cameraPos = (GLuint) - 1;
-    shader.u_normalMatrix = (GLuint) - 1;
+    shader.u_model = (GLuint)-1;
+    shader.u_view = (GLuint)-1;
+    shader.u_projection = (GLuint)-1;
+    shader.u_cameraPos = (GLuint)-1;
+    shader.u_normalMatrix = (GLuint)-1;
     shader.loc_baseColor = -1;
     shader.loc_roughness = -1;
     shader.loc_metallic = -1;
@@ -38,7 +38,7 @@ Shader newShader(const char *vertex, const char *fragment) {
     shader.loc_specularMap = -1;
 
     const unsigned int vertexShader = glCreateShader(GL_VERTEX_SHADER);
-    glShaderSource(vertexShader, 1, (const char * const*) &vertexShaderSource, NULL);
+    glShaderSource(vertexShader, 1, (const char *const *)&vertexShaderSource, NULL);
     glCompileShader(vertexShader);
     free(vertexShaderSource);
     // check for shader compile errors
@@ -52,7 +52,7 @@ Shader newShader(const char *vertex, const char *fragment) {
     }
     // fragment shader
     const unsigned int fragmentShader = glCreateShader(GL_FRAGMENT_SHADER);
-    glShaderSource(fragmentShader, 1, (const char * const*) &fragmentShaderSource, NULL);
+    glShaderSource(fragmentShader, 1, (const char *const *)&fragmentShaderSource, NULL);
     glCompileShader(fragmentShader);
     free(fragmentShaderSource);
     // check for shader compile errors

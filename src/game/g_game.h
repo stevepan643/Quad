@@ -1,9 +1,9 @@
-/* 
+/*
  * g_game.h
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/19/2026
  */
@@ -43,4 +43,4 @@ void endGame(Game *game);
 
 void runGame(Game *game, void (*inLoop)(Game *game, float deltaTime, float time, void *user), void *user);
 
-#endif //QUAD_G_GAME_H
+#endif // QUAD_G_GAME_H

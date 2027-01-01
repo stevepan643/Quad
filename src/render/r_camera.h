@@ -1,9 +1,9 @@
-/* 
+/*
  * r_camera.h
  *
  * Copyright (c) 2026 Steve Pan
  * SPDX-License-Identifier: MIT
- * 
+ *
  * This file is part of Quad.
  * Created at 12/19/2026
  */
@@ -30,7 +30,7 @@ void updateCameraMovement(Camera *camera, float deltaTime);
 
 void setCameraPosition(Camera *camera, vec3 position);
 
-void getProjectionMatrix(Camera * camera, mat4 * projectionMatrix);
-void getViewMatrix(Camera * camera, mat4 * viewMatrix);
+void getProjectionMatrix(Camera *camera, mat4 *projectionMatrix);
+void getViewMatrix(Camera *camera, mat4 *viewMatrix);
 
-#endif //QUAD_R_CAMERA_H
+#endif // QUAD_R_CAMERA_H
