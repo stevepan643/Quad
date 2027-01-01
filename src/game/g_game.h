@@ -17,6 +17,7 @@
 #include "GLFW/glfw3.h"
 
 #include "g_input.h"
+#include "g_cursor.h"
 #include "resource/re_manager.h"
 
 typedef uint8_t KeyEvents;
@@ -28,12 +29,7 @@ typedef struct Game {
 
     Input input;
     KeyEvents pending[QUAD_KEY_COUNT];
-    vec2  pendingMouseDelta;
-    vec2  pendingMousePosition;
-    float pendingWheel;
-    float lastMouseX, lastMouseY;
-    bool  hasMousePosition;
-    bool  cursorCaptured;
+    Cursor cursor;
 
     int width, height;
 
@@ -44,8 +40,5 @@ void initGame(Game *game);
 void endGame(Game *game);
 
 void runGame(Game *game, void(*inLoop)(Game *game, float deltaTime, float time, void *user), void *user);
-
-/* TODO: Move it to g_cursor */
-void setCursorCaptured(Game *game, bool captured);
 
 #endif //QUAD_G_GAME_H

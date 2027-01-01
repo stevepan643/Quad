@@ -39,7 +39,6 @@ typedef struct Input {
     KeyState keys[QUAD_KEY_COUNT];
     vec2  mousePosition;
     vec2  mouseDelta;
-    float wheel;
 } Input;
 
 #endif //QUAD_G_INPUT_H
