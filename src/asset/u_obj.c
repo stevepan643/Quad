@@ -215,3 +215,8 @@ int loadObjMesh(const char *path, CPUMesh *out, char *errbuf, size_t errbuf_size
     }
     return 0;
 }
+
+
+Result loadObjMesh_(const char *path, CPUMesh *out) {
+
+}

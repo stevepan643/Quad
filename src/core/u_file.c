@@ -31,7 +31,7 @@ Result readFile(const char *fileName, char **content, size_t *length) {
     rewind(f);
 
     buffer = malloc((size_t)fsize + 1);
-    if (!buffer) { result = RESULT_ERR_MEM_ALLOC; goto cleanup; }
+    if (!buffer) { result = RESULT_ERR_OUT_OF_MEMORY; goto cleanup; }
 
     if (fread(buffer, 1, (size_t)fsize, f) != (size_t)fsize) {
         result = RESULT_ERR_IO_READ;

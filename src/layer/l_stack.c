@@ -19,7 +19,7 @@ Result initLayerStack(LayerStack *layerStack) {
     layerStack->capacity = 8;
     layerStack->layers = malloc(sizeof(Layer) * layerStack->capacity);
 
-    if (layerStack->layers == NULL) return RESULT_ERR_MEM_ALLOC;
+    if (layerStack->layers == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     return RESULT_OK;
 }

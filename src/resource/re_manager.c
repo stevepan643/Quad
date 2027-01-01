@@ -35,10 +35,10 @@ static Result growArray(void **data, size_t *capacity, size_t elementSize) {
 
     size_t newCapacity = (*capacity == 0) ? INITIAL_CAPACITY : *capacity * 2;
     if (newCapacity < *capacity || newCapacity > SIZE_MAX / elementSize)
-        return RESULT_ERR_ARRAY_GROW;
+        return RESULT_ERR_OVERFLOW;
 
     void *newData = realloc(*data, newCapacity * elementSize);
-    if (newData == NULL) return RESULT_ERR_MEM_REALLOC;
+    if (newData == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     *data = newData;
     *capacity = newCapacity;
@@ -51,10 +51,10 @@ static Result copyFloats(float **dst, const float *src, size_t count) {
     *dst = NULL;
 
     if (src == NULL || count == 0) return RESULT_OK;
-    if (count > SIZE_MAX / sizeof(float)) return RESULT_ERR_ARRAY_GROW;
+    if (count > SIZE_MAX / sizeof(float)) return RESULT_ERR_OVERFLOW;
 
     float *p = (float *)malloc(count * sizeof(float));
-    if (p == NULL) return RESULT_ERR_MEM_ALLOC;
+    if (p == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     memcpy(p, src, count * sizeof(float));
     *dst = p;
@@ -65,10 +65,10 @@ static Result copyIndices(uint32_t **dst, const uint32_t *src, size_t count) {
     *dst = NULL;
 
     if (src == NULL || count == 0) return RESULT_OK;
-    if (count > SIZE_MAX / sizeof(uint32_t)) return RESULT_ERR_ARRAY_GROW;
+    if (count > SIZE_MAX / sizeof(uint32_t)) return RESULT_ERR_OVERFLOW;
 
     uint32_t *p = (uint32_t *)malloc(count * sizeof(uint32_t));
-    if (p == NULL) return RESULT_ERR_MEM_ALLOC;
+    if (p == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     memcpy(p, src, count * sizeof(uint32_t));
     *dst = p;
@@ -83,9 +83,9 @@ static Result copyCPUMesh(const CPUMesh *src, CPUMesh *dst) {
     if (src->ic > 0 && src->indices == NULL)
         return RESULT_ERR_INVALID_ARG;
     if (src->vc > SIZE_MAX / (4u * sizeof(float)))
-        return RESULT_ERR_ARRAY_GROW;
+        return RESULT_ERR_OVERFLOW;
     if (src->ic > SIZE_MAX / sizeof(uint32_t))
-        return RESULT_ERR_ARRAY_GROW;
+        return RESULT_ERR_OVERFLOW;
 
     Result r;
 
@@ -129,14 +129,14 @@ static Result copyCPUTexture(const CPUTexture *src, CPUTexture *dst) {
     if (src->w <= 0 || src->h <= 0) return RESULT_ERR_INVALID_ARG;
 
     if ((size_t)src->w > SIZE_MAX / (size_t)src->h)
-        return RESULT_ERR_ARRAY_GROW;
+        return RESULT_ERR_OVERFLOW;
 
     size_t pixels = (size_t)src->w * (size_t)src->h;
-    if (pixels > SIZE_MAX / 4u) return RESULT_ERR_ARRAY_GROW;
+    if (pixels > SIZE_MAX / 4u) return RESULT_ERR_OVERFLOW;
 
     size_t bytes = pixels * 4u;
     uint8_t *p = (uint8_t *)malloc(bytes);
-    if (p == NULL) return RESULT_ERR_MEM_ALLOC;
+    if (p == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     memcpy(p, src->data, bytes);
     dst->data = p;
@@ -213,7 +213,7 @@ Result initResourceManager(ResourceManager *manager) {
         free(manager->material);
         free(manager->shader);
         memset(manager, 0, sizeof(*manager));
-        return RESULT_ERR_MEM_ALLOC;
+        return RESULT_ERR_OUT_OF_MEMORY;
     }
 
     initDefaultResources(manager);
@@ -381,7 +381,7 @@ Result addCPUMesh(ResourceManager *manager, const CPUMesh *mesh, CPUMeshKey *key
     CPUMeshEntry *entry = (CPUMeshEntry *)calloc(1, sizeof(*entry));
     if (entry == NULL) {
         releaseCPUMesh(&copy);
-        return RESULT_ERR_MEM_ALLOC;
+        return RESULT_ERR_OUT_OF_MEMORY;
     }
 
     uint64_t k = newKey();
@@ -420,7 +420,7 @@ Result addCPUTexture(ResourceManager *manager, const CPUTexture *texture, CPUTex
     CPUTextureEntry *entry = (CPUTextureEntry *)calloc(1, sizeof(*entry));
     if (entry == NULL) {
         releaseCPUTexture(&copy);
-        return RESULT_ERR_MEM_ALLOC;
+        return RESULT_ERR_OUT_OF_MEMORY;
     }
 
     uint64_t k = newKey();
@@ -465,7 +465,7 @@ Result bindGPUMesh(ResourceManager *manager, const GPUMesh *mesh,
     }
 
     GPUMeshEntry *entry = (GPUMeshEntry *)calloc(1, sizeof(*entry));
-    if (entry == NULL) return RESULT_ERR_MEM_ALLOC;
+    if (entry == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     entry->key = cpu; /* GPUMeshEntry::key is CPUMeshKey in the header. */
     entry->index = (uint64_t)manager->gpuMeshCount;
@@ -506,7 +506,7 @@ Result bindGPUTexture(ResourceManager *manager, const GPUTexture *texture,
     }
 
     GPUTextureEntry *entry = (GPUTextureEntry *)calloc(1, sizeof(*entry));
-    if (entry == NULL) return RESULT_ERR_MEM_ALLOC;
+    if (entry == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     uint64_t k = newKey();
     entry->key.key = k;
@@ -540,7 +540,7 @@ Result addShader(ResourceManager *manager, const Shader *shader, ShaderKey *key)
     }
 
     ShaderEntry *entry = (ShaderEntry *)calloc(1, sizeof(*entry));
-    if (entry == NULL) return RESULT_ERR_MEM_ALLOC;
+    if (entry == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     uint64_t k = newKey();
     entry->key.key = k;
@@ -571,7 +571,7 @@ Result addMaterial(ResourceManager *manager, const CPUMaterial *material, Materi
     }
 
     MaterialEntry *entry = (MaterialEntry *)calloc(1, sizeof(*entry));
-    if (entry == NULL) return RESULT_ERR_MEM_ALLOC;
+    if (entry == NULL) return RESULT_ERR_OUT_OF_MEMORY;
 
     uint64_t k = newKey();
     entry->key.key = k;
