@@ -32,29 +32,29 @@ typedef struct {
 } LevelBlock;
 
 LevelBlock k_levelBlocks[] = {
-    { { 0.000f, -1.743f, -44.171f }, { 12.259f, 0.217f, 46.306f } },  // Cube
-    { { 0.000f, -0.778f, -3.014f }, { 2.984f, 0.176f, 1.000f } },  // Cube.001
-    { { 0.000f, 0.149f, -9.042f }, { 2.984f, 0.176f, 1.000f } },  // Cube.002
-    { { 0.000f, 2.183f, -21.059f }, { 2.984f, 0.176f, 1.000f } },  // Cube.003
-    { { 0.000f, 1.198f, -15.000f }, { 2.984f, 0.176f, 1.000f } },  // Cube.004
-    { { -2.544f, 2.183f, -28.458f }, { 0.094f, 0.176f, 2.455f } },  // Cube.005
-    { { 0.000f, 2.183f, -35.137f }, { 2.984f, 0.176f, 0.296f } },  // Cube.006
-    { { 0.000f, 2.183f, -41.023f }, { 2.984f, 0.176f, 1.000f } },  // Cube.007
-    { { -2.373f, 2.183f, -46.985f }, { 1.062f, 0.176f, 1.000f } },  // Cube.008
-    { { 2.772f, 3.154f, -53.009f }, { 1.062f, 0.176f, 1.000f } },  // Cube.009
-    { { 2.772f, 5.167f, -65.083f }, { 1.062f, 0.176f, 1.000f } },  // Cube.010
-    { { -2.373f, 4.230f, -59.059f }, { 1.062f, 0.176f, 1.000f } },  // Cube.011
-    { { 3.851f, 4.309f, -71.189f }, { 0.754f, 1.690f, 0.754f } },  // Cube.012
-    { { 2.255f, 5.313f, -74.803f }, { 0.754f, 1.690f, 0.754f } },  // Cube.013
-    { { -1.991f, 7.311f, -81.756f }, { 0.754f, 1.690f, 0.754f } },  // Cube.014
-    { { -0.396f, 6.307f, -78.142f }, { 0.754f, 1.690f, 0.754f } },  // Cube.015
-    { { -1.142f, 9.310f, -88.842f }, { 0.754f, 1.690f, 0.754f } },  // Cube.018
-    { { -4.003f, 8.306f, -85.228f }, { 0.754f, 1.690f, 0.754f } },  // Cube.019
-    { { 4.498f, 11.670f, -87.260f }, { 1.383f, 0.176f, 1.000f } },  // Cube.016
-    { { 2.073f, 13.771f, -72.966f }, { 1.062f, 0.176f, 1.000f } },  // Cube.017
-    { { 2.772f, 14.794f, -68.003f }, { 1.062f, 0.176f, 1.000f } },  // Cube.020
-    { { 2.772f, 12.811f, -78.076f }, { 1.062f, 0.176f, 1.000f } },  // Cube.021
-    { { 4.272f, 11.811f, -82.952f }, { 1.062f, 0.176f, 1.000f } },  // Cube.022
+    {{0.000f, -1.743f, -44.171f}, {12.259f, 0.217f, 46.306f}}, // Cube
+    {{0.000f, -0.778f, -3.014f}, {2.984f, 0.176f, 1.000f}}, // Cube.001
+    {{0.000f, 0.149f, -9.042f}, {2.984f, 0.176f, 1.000f}}, // Cube.002
+    {{0.000f, 2.183f, -21.059f}, {2.984f, 0.176f, 1.000f}}, // Cube.003
+    {{0.000f, 1.198f, -15.000f}, {2.984f, 0.176f, 1.000f}}, // Cube.004
+    {{-2.544f, 2.183f, -28.458f}, {0.094f, 0.176f, 2.455f}}, // Cube.005
+    {{0.000f, 2.183f, -35.137f}, {2.984f, 0.176f, 0.296f}}, // Cube.006
+    {{0.000f, 2.183f, -41.023f}, {2.984f, 0.176f, 1.000f}}, // Cube.007
+    {{-2.373f, 2.183f, -46.985f}, {1.062f, 0.176f, 1.000f}}, // Cube.008
+    {{2.772f, 3.154f, -53.009f}, {1.062f, 0.176f, 1.000f}}, // Cube.009
+    {{2.772f, 5.167f, -65.083f}, {1.062f, 0.176f, 1.000f}}, // Cube.010
+    {{-2.373f, 4.230f, -59.059f}, {1.062f, 0.176f, 1.000f}}, // Cube.011
+    {{3.851f, 4.309f, -71.189f}, {0.754f, 1.690f, 0.754f}}, // Cube.012
+    {{2.255f, 5.313f, -74.803f}, {0.754f, 1.690f, 0.754f}}, // Cube.013
+    {{-1.991f, 7.311f, -81.756f}, {0.754f, 1.690f, 0.754f}}, // Cube.014
+    {{-0.396f, 6.307f, -78.142f}, {0.754f, 1.690f, 0.754f}}, // Cube.015
+    {{-1.142f, 9.310f, -88.842f}, {0.754f, 1.690f, 0.754f}}, // Cube.018
+    {{-4.003f, 8.306f, -85.228f}, {0.754f, 1.690f, 0.754f}}, // Cube.019
+    {{4.498f, 11.670f, -87.260f}, {1.383f, 0.176f, 1.000f}}, // Cube.016
+    {{2.073f, 13.771f, -72.966f}, {1.062f, 0.176f, 1.000f}}, // Cube.017
+    {{2.772f, 14.794f, -68.003f}, {1.062f, 0.176f, 1.000f}}, // Cube.020
+    {{2.772f, 12.811f, -78.076f}, {1.062f, 0.176f, 1.000f}}, // Cube.021
+    {{4.272f, 11.811f, -82.952f}, {1.062f, 0.176f, 1.000f}}, // Cube.022
 };
 
 typedef struct {
@@ -69,7 +69,7 @@ typedef struct {
     vec3 cameraPos;
 } FrameUniforms;
 
-static vec3 k_lightPosition = { 0.0f, 30.0f, -44.171f };
+static vec3 k_lightPosition = {0.0f, 30.0f, -44.171f};
 
 typedef struct {
     Player player;
@@ -93,8 +93,8 @@ typedef struct {
 } Scene;
 
 static Result prepareTexture(ResourceManager *rm, const char *path,
-                             TextureOptions options,
-                             CPUTextureKey *outKey) {
+    TextureOptions options,
+    CPUTextureKey *outKey) {
     CPUTexture cpu = {0};
     Result r = loadCPUTexture(path, &cpu);
     if (r != RESULT_OK) return r;
@@ -134,7 +134,6 @@ static Result prepareTexture(ResourceManager *rm, const char *path,
 }
 
 static Result prepareMesh(ResourceManager *rm, CPUMesh *cpu, GPUMeshKey *outKey) {
-
     CPUMeshKey cpuMeshKey = CPUMeshKeyNone;
     Result r = addCPUMesh(rm, cpu, &cpuMeshKey);
     if (r != RESULT_OK) {
@@ -185,9 +184,9 @@ static void makeSightMesh(CPUMesh *m) {
 
     const float vertices[] = {
         -h, -h, 0.f,
-         h, -h, 0.f,
-         h,  h, 0.f,
-        -h,  h, 0.f
+        h, -h, 0.f,
+        h, h, 0.f,
+        -h, h, 0.f
     };
 
     const float uvs[] = {
@@ -209,9 +208,9 @@ static void makeSightMesh(CPUMesh *m) {
 
 static void initScene(Scene *scene, ResourceManager *rm) {
     Shader shader = newShader("resources/shaders/shader.vert",
-                              "resources/shaders/shader.frag");
+        "resources/shaders/shader.frag");
     Shader sightShader = newShader("resources/shaders/sight.vert",
-                                   "resources/shaders/sight.frag");
+        "resources/shaders/sight.frag");
     ShaderKey shaderKey = ShaderKeyNone;
     if (addShader(rm, &shader, &shaderKey) != RESULT_OK) {
         deleteShader(&shader);
@@ -227,7 +226,7 @@ static void initScene(Scene *scene, ResourceManager *rm) {
     scene->sightShader = shaderKey;
 
     Shader lightShader = newShader("resources/shaders/light.vert",
-                                   "resources/shaders/light.frag");
+        "resources/shaders/light.frag");
     ShaderKey lightShaderKey = ShaderKeyNone;
     if (addShader(rm, &lightShader, &lightShaderKey) != RESULT_OK) {
         deleteShader(&lightShader);
@@ -244,43 +243,43 @@ static void initScene(Scene *scene, ResourceManager *rm) {
     CPUTextureKey sightTexKey = CPUTextureKeyNone;
 
     if (prepareTexture(rm, "resources/textures/plane3.jpg",
-                       (TextureOptions){
-                           .minFilter = GL_LINEAR_MIPMAP_LINEAR,
-                           .magFilter = GL_LINEAR,
-                           .wrapS     = GL_REPEAT,
-                           .wrapT     = GL_REPEAT,
-                           .generateMipmap = true
-                       }, &planeKey) != RESULT_OK)
+            (TextureOptions){
+                .minFilter = GL_LINEAR_MIPMAP_LINEAR,
+                .magFilter = GL_LINEAR,
+                .wrapS = GL_REPEAT,
+                .wrapT = GL_REPEAT,
+                .generateMipmap = true
+            }, &planeKey) != RESULT_OK)
         printf("Failed to load plane3.jpg");
 
     if (prepareTexture(rm, "resources/textures/container2.png",
-                       (TextureOptions){
-                           .minFilter = GL_LINEAR_MIPMAP_LINEAR,
-                           .magFilter = GL_LINEAR,
-                           .wrapS     = GL_REPEAT,
-                           .wrapT     = GL_REPEAT,
-                           .generateMipmap = true
-                       }, &cubeTexKey) != RESULT_OK)
+            (TextureOptions){
+                .minFilter = GL_LINEAR_MIPMAP_LINEAR,
+                .magFilter = GL_LINEAR,
+                .wrapS = GL_REPEAT,
+                .wrapT = GL_REPEAT,
+                .generateMipmap = true
+            }, &cubeTexKey) != RESULT_OK)
         printf("Failed to load container2.png");
 
     if (prepareTexture(rm, "resources/textures/container2_specular.png",
-                       (TextureOptions){
-                           .minFilter = GL_LINEAR_MIPMAP_LINEAR,
-                           .magFilter = GL_LINEAR,
-                           .wrapS     = GL_REPEAT,
-                           .wrapT     = GL_REPEAT,
-                           .generateMipmap = true
-                       }, &cubeSpecKey) != RESULT_OK)
+            (TextureOptions){
+                .minFilter = GL_LINEAR_MIPMAP_LINEAR,
+                .magFilter = GL_LINEAR,
+                .wrapS = GL_REPEAT,
+                .wrapT = GL_REPEAT,
+                .generateMipmap = true
+            }, &cubeSpecKey) != RESULT_OK)
         printf("Failed to load container2_specular.png");
 
     if (prepareTexture(rm, "resources/textures/sight.png",
-                       (TextureOptions){
-                           .minFilter = GL_NEAREST,
-                           .magFilter = GL_NEAREST,
-                           .wrapS     = GL_CLAMP_TO_EDGE,
-                           .wrapT     = GL_CLAMP_TO_EDGE,
-                           .generateMipmap = false
-                       }, &sightTexKey) != RESULT_OK)
+            (TextureOptions){
+                .minFilter = GL_NEAREST,
+                .magFilter = GL_NEAREST,
+                .wrapS = GL_CLAMP_TO_EDGE,
+                .wrapT = GL_CLAMP_TO_EDGE,
+                .generateMipmap = false
+            }, &sightTexKey) != RESULT_OK)
         printf("Failed to load sight.png");
 
     /* ---------- Materials (CPU descriptors, only keys in Scene) ---------- */
@@ -336,12 +335,12 @@ static void initScene(Scene *scene, ResourceManager *rm) {
 
     /* ---------- Visible light source (unlit white cube) ---------- */
 
-    scene->light.mesh     = cubeMeshKey;
+    scene->light.mesh = cubeMeshKey;
     scene->light.material = lightMatKey;
 
     glm_mat4_identity(scene->light.model);
     glm_translate(scene->light.model, k_lightPosition);
-    glm_scale(scene->light.model, (vec3){ 0.8f, 0.8f, 0.8f });
+    glm_scale(scene->light.model, (vec3){0.8f, 0.8f, 0.8f});
 
     /* ---------- Scene objects: only MeshKey / MaterialKey + transform ---------- */
 
@@ -350,7 +349,7 @@ static void initScene(Scene *scene, ResourceManager *rm) {
 
     if (scene->objects != NULL) {
         for (size_t i = 0; i < scene->objectCount; i++) {
-            scene->objects[i].mesh     = cubeMeshKey;
+            scene->objects[i].mesh = cubeMeshKey;
             scene->objects[i].material = cubeMatKey;
 
             glm_mat4_identity(scene->objects[i].model);
@@ -366,19 +365,19 @@ static void initScene(Scene *scene, ResourceManager *rm) {
 
     /* ---------- Sight ---------- */
 
-    scene->sight.mesh     = sightMeshKey;
+    scene->sight.mesh = sightMeshKey;
     scene->sight.material = sightMatKey;
 
     glm_mat4_identity(scene->sight.model);
-    glm_translate(scene->sight.model, (vec3){ 320.f, 240.f, 0.f });
-    glm_scale(scene->sight.model, (vec3){ 32.f, 32.f, 1.f });
+    glm_translate(scene->sight.model, (vec3){320.f, 240.f, 0.f});
+    glm_scale(scene->sight.model, (vec3){32.f, 32.f, 1.f});
 
     /* ---------- Player / checkpoint ---------- */
 
     scene->player = (Player){
-        .position   = { 0.f, 3.f, 0.f },
-        .velocity   = { 0.f, 0.f, 0.f },
-        .onGround   = false,
+        .position = {0.f, 3.f, 0.f},
+        .velocity = {0.f, 0.f, 0.f},
+        .onGround = false,
         .halfHeight = 1.5f
     };
 
@@ -394,11 +393,11 @@ static void initScene(Scene *scene, ResourceManager *rm) {
         createBox(scene->physics,
             .type = RIGID_BODY_TYPE_STATIC,
             .halfExtents = { k_levelBlocks[i].scale[0],
-                             k_levelBlocks[i].scale[1],
-                             k_levelBlocks[i].scale[2] },
+            k_levelBlocks[i].scale[1],
+            k_levelBlocks[i].scale[2] },
             .position = { k_levelBlocks[i].position[0],
-                          k_levelBlocks[i].position[1],
-                          k_levelBlocks[i].position[2] });
+            k_levelBlocks[i].position[1],
+            k_levelBlocks[i].position[2] });
     }
 
     createBox(scene->physics,
@@ -407,8 +406,8 @@ static void initScene(Scene *scene, ResourceManager *rm) {
         .position = { k_lightPosition[0], k_lightPosition[1], k_lightPosition[2] });
 
     scene->playerCharacter = createCharacter(scene->physics,
-                                             scene->player.halfHeight * 2.0f, 0.4f,
-                                             scene->player.position);
+        scene->player.halfHeight * 2.0f, 0.4f,
+        scene->player.position);
     if (!scene->playerCharacter)
         printf("Failed to create player character\n");
 
@@ -421,9 +420,9 @@ static void freeScene(const Scene *scene) {
 }
 
 static void drawSceneObject(Game *game,
-                            ShaderKey shaderKey,
-                            const SceneObject *object,
-                            const FrameUniforms *uniforms) {
+    ShaderKey shaderKey,
+    const SceneObject *object,
+    const FrameUniforms *uniforms) {
     if (object->mesh.key == 0 || object->material.key == 0) return;
 
     const GPUMesh *mesh = getGPUMesh(&game->manager, object->mesh);
@@ -448,7 +447,7 @@ static void drawSceneObject(Game *game,
     if (lightPosLoc != -1)
         glUniform3fv(lightPosLoc, 1, k_lightPosition);
 
-    if (shader->u_normalMatrix != (GLuint)-1) {
+    if (shader->u_normalMatrix != (GLuint) -1) {
         mat3 upper, normalMatrix;
         for (int c = 0; c < 3; c++)
             for (int r = 0; r < 3; r++)
@@ -471,9 +470,9 @@ static void drawSight(Game *game, Scene *scene, const float width, const float h
 
     glm_mat4_identity(scene->sight.model);
     glm_translate(scene->sight.model,
-                  (vec3){ width * 0.5f, height * 0.5f, 0.f });
+        (vec3){width * 0.5f, height * 0.5f, 0.f});
     glm_scale(scene->sight.model,
-              (vec3){ 32.f, 32.f, 1.f });
+        (vec3){32.f, 32.f, 1.f});
 
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
@@ -488,14 +487,15 @@ static void drawSight(Game *game, Scene *scene, const float width, const float h
 }
 
 static void inLoop(Game *game, float dt, float time, void *user) {
-    (void)game; (void)time;
+    (void) game;
+    (void) time;
     LayerStack *stack = user;
     updateLayerStack(stack, dt);
     drawLayerStack(stack);
 }
 
 static void cameraUpdate(Layer *self, float delta) {
-    (void)delta;
+    (void) delta;
     Scene *scene = self->user;
     Game *game = scene->game;
     Player *p = &scene->player;
@@ -522,7 +522,7 @@ static void renderDraw(Layer *self) {
         drawSceneObject(game, scene->shader, &scene->objects[i], &frame);
     }
     drawSceneObject(game, scene->lightShader, &scene->light, &frame);
-    drawSight(game, scene, (float)game->width, (float)game->height);
+    drawSight(game, scene, (float) game->width, (float) game->height);
 }
 
 static void playerUpdate(Layer *self, float delta) {
@@ -533,7 +533,7 @@ static void playerUpdate(Layer *self, float delta) {
 
     if (!scene->physics || !ch) return;
 
-    vec3 forward = { cosf(game->camera.yaw), 0.f, sinf(game->camera.yaw) };
+    vec3 forward = {cosf(game->camera.yaw), 0.f, sinf(game->camera.yaw)};
     glm_vec3_normalize(forward);
     vec3 right;
     glm_vec3_cross(forward, (vec3){0.f, 1.f, 0.f}, right);
@@ -556,7 +556,7 @@ static void playerUpdate(Layer *self, float delta) {
     vec3 targetVel;
     glm_vec3_scale(wish, MOVE_SPEED, targetVel);
 
-    vec3 horizVel = { p->velocity[0], 0.f, p->velocity[2] };
+    vec3 horizVel = {p->velocity[0], 0.f, p->velocity[2]};
     glm_vec3_lerp(horizVel, targetVel, alpha, horizVel);
     p->velocity[0] = horizVel[0];
     p->velocity[2] = horizVel[2];
@@ -609,7 +609,7 @@ static Result cursorJoin(Layer *self) {
 
 static void cursorUpdate(Layer *self, float delta) {
     Game *game = self->user;
-    (void)delta;
+    (void) delta;
 
     if (game->input.keys[QUAD_KEY_ESC].pressed) {
         bool enable = !game->cursor.tracking;
@@ -619,10 +619,10 @@ static void cursorUpdate(Layer *self, float delta) {
 
     if (!game->cursor.tracking) return;
 
-    game->camera.yaw   += game->input.mouseDelta[0] * 0.002f;
+    game->camera.yaw += game->input.mouseDelta[0] * 0.002f;
     game->camera.pitch += game->input.mouseDelta[1] * 0.002f;
 
-    if (game->camera.pitch >  1.55f) game->camera.pitch =  1.55f;
+    if (game->camera.pitch > 1.55f) game->camera.pitch = 1.55f;
     if (game->camera.pitch < -1.55f) game->camera.pitch = -1.55f;
 }
 
@@ -639,22 +639,22 @@ int main(void) {
     Layer layers[] = {
         {
             .name = "cursor",
-            .ops = { .join = cursorJoin, .update = cursorUpdate },
+            .ops = {.join = cursorJoin, .update = cursorUpdate},
             .user = &game,
         },
         {
             .name = "player",
-            .ops = { .update = playerUpdate },
+            .ops = {.update = playerUpdate},
             .user = &scene,
         },
         {
             .name = "camera",
-            .ops = { .update = cameraUpdate },
+            .ops = {.update = cameraUpdate},
             .user = &scene,
         },
         {
             .name = "render",
-            .ops = { .draw = renderDraw },
+            .ops = {.draw = renderDraw},
             .user = &scene,
         },
     };

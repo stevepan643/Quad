@@ -14,12 +14,29 @@
 #include <stdint.h>
 
 /* Keys */
-typedef struct { uint64_t key; } CPUMeshKey;
-typedef struct { uint64_t key; } CPUTextureKey;
-typedef struct { uint64_t key; } GPUMeshKey;
-typedef struct { uint64_t key; } GPUTextureKey;
-typedef struct { uint64_t key; } MaterialKey;
-typedef struct { uint64_t key; } ShaderKey;
+typedef struct {
+    uint64_t key;
+} CPUMeshKey;
+
+typedef struct {
+    uint64_t key;
+} CPUTextureKey;
+
+typedef struct {
+    uint64_t key;
+} GPUMeshKey;
+
+typedef struct {
+    uint64_t key;
+} GPUTextureKey;
+
+typedef struct {
+    uint64_t key;
+} MaterialKey;
+
+typedef struct {
+    uint64_t key;
+} ShaderKey;
 
 #define CPUMeshKeyNone      ((CPUMeshKey) {0})
 #define CPUTextureKeyNone   ((CPUTextureKey) {0})

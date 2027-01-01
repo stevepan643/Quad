@@ -18,11 +18,14 @@
 typedef struct Layer Layer;
 
 typedef struct LayerOps {
-    Result (* join)(Layer *self);
-    void (* leave)(Layer *self);
+    Result (*join)(Layer *self);
+
+    void (*leave)(Layer *self);
 
     void (*update)(Layer *self, float delta);
+
     void (*draw)(Layer *self);
+
     bool (*onEvent)(Layer *self);
 } LayerOps;
 

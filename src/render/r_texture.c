@@ -12,7 +12,7 @@
 
 #include <stdio.h>
 
-void   releaseGPUTexture(GPUTexture *gpu) {
+void releaseGPUTexture(GPUTexture *gpu) {
     if (gpu == NULL) return;
     glDeleteTextures(1, &gpu->id);
 }

@@ -23,6 +23,7 @@ Result initLayerStack(LayerStack *layerStack) {
 
     return RESULT_OK;
 }
+
 void destroyLayerStack(LayerStack *layerStack) {
     for (size_t i = 0; i < layerStack->count; i++) {
         if (layerStack->layers[i].ops.leave != NULL)
@@ -33,6 +34,7 @@ void destroyLayerStack(LayerStack *layerStack) {
     layerStack->count = 0;
     layerStack->capacity = 0;
 }
+
 Result addLayer(LayerStack *layerStack, Layer *layer) {
     Result r = RESULT_OK;
     if (layer->ops.join != NULL) r = layer->ops.join(layer);
@@ -41,20 +43,20 @@ Result addLayer(LayerStack *layerStack, Layer *layer) {
     return r;
 }
 
-
-
 void updateLayerStack(LayerStack *layerStack, float delta) {
     for (size_t i = 0; i < layerStack->count; i++) {
         if (layerStack->layers[i].ops.update != NULL)
             layerStack->layers[i].ops.update(&layerStack->layers[i], delta);
     }
 }
+
 void drawLayerStack(LayerStack *layerStack) {
     for (size_t i = 0; i < layerStack->count; i++) {
         if (layerStack->layers[i].ops.draw != NULL)
             layerStack->layers[i].ops.draw(&layerStack->layers[i]);
     }
 }
+
 void eventLayerStack(LayerStack *layerStack) {
     for (size_t i = 0; i < layerStack->count; i++) {
     }

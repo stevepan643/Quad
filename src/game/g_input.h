@@ -37,8 +37,8 @@ typedef struct KeyState {
 
 typedef struct Input {
     KeyState keys[QUAD_KEY_COUNT];
-    vec2  mousePosition;
-    vec2  mouseDelta;
+    vec2 mousePosition;
+    vec2 mouseDelta;
 } Input;
 
 #endif //QUAD_G_INPUT_H

@@ -15,7 +15,7 @@
 #include "cglm/ivec3.h"
 
 typedef struct {
-    vec3  position;
+    vec3 position;
     float yaw;
     float pitch;
 
@@ -23,12 +23,14 @@ typedef struct {
 } Camera;
 
 void initCamera(Camera *camera, vec3 position, float yaw, float pitch);
+
 void updateCameraAspect(Camera *camera, float aspectRatio);
+
 void updateCameraMovement(Camera *camera, float deltaTime);
 
 void setCameraPosition(Camera *camera, vec3 position);
 
-void getProjectionMatrix(Camera *camera, mat4 *projectionMatrix);
-void getViewMatrix(Camera *camera, mat4 *viewMatrix);
+void getProjectionMatrix(Camera * camera, mat4 * projectionMatrix);
+void getViewMatrix(Camera * camera, mat4 * viewMatrix);
 
 #endif //QUAD_R_CAMERA_H

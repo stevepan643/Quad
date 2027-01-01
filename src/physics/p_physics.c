@@ -40,11 +40,14 @@ PhysicsSystem *initPhysicsSystem() {
     system->pairFilter = JPH_ObjectLayerPairFilterTable_Create(2);
     JPH_ObjectLayerPairFilterTable_EnableCollision(system->pairFilter, RIGID_BODY_TYPE_DYNAMIC, RIGID_BODY_TYPE_STATIC);
     JPH_ObjectLayerPairFilterTable_EnableCollision(system->pairFilter, RIGID_BODY_TYPE_STATIC, RIGID_BODY_TYPE_DYNAMIC);
-    JPH_ObjectLayerPairFilterTable_EnableCollision(system->pairFilter, RIGID_BODY_TYPE_DYNAMIC, RIGID_BODY_TYPE_DYNAMIC);
+    JPH_ObjectLayerPairFilterTable_EnableCollision(system->pairFilter, RIGID_BODY_TYPE_DYNAMIC,
+        RIGID_BODY_TYPE_DYNAMIC);
 
     system->broadPhaseLayerInterface = JPH_BroadPhaseLayerInterfaceTable_Create(2, 2);
-    JPH_BroadPhaseLayerInterfaceTable_MapObjectToBroadPhaseLayer(system->broadPhaseLayerInterface, RIGID_BODY_TYPE_STATIC, 0);
-    JPH_BroadPhaseLayerInterfaceTable_MapObjectToBroadPhaseLayer(system->broadPhaseLayerInterface, RIGID_BODY_TYPE_DYNAMIC, 1);
+    JPH_BroadPhaseLayerInterfaceTable_MapObjectToBroadPhaseLayer(system->broadPhaseLayerInterface,
+        RIGID_BODY_TYPE_STATIC, 0);
+    JPH_BroadPhaseLayerInterfaceTable_MapObjectToBroadPhaseLayer(system->broadPhaseLayerInterface,
+        RIGID_BODY_TYPE_DYNAMIC, 1);
 
     system->broadPhaseLayerFilter =
         JPH_ObjectVsBroadPhaseLayerFilterTable_Create(system->broadPhaseLayerInterface, 2, system->pairFilter, 2);
@@ -66,6 +69,7 @@ PhysicsSystem *initPhysicsSystem() {
 
     return system;
 }
+
 void destroyPhysicsSystem(PhysicsSystem *system) {
     for (size_t i = 0; i < system->count; ++i) {
         JPH_BodyInterface_RemoveAndDestroyBody(system->bodyInterface, system->ids[i]);
@@ -84,10 +88,13 @@ void destroyPhysicsSystem(PhysicsSystem *system) {
 }
 
 RigidBody createBoxWithOptions(PhysicsSystem *system, const RigidBodyOptions options) {
-    if (system->count + 1 >= MAX_BODIES) return (RigidBody){-1};
+    if (system->count + 1 >= MAX_BODIES) return (RigidBody)
+    {
+        -1
+    };
 
     const JPH_Vec3 half = {options.halfExtents[0], options.halfExtents[1], options.halfExtents[2]};
-    const JPH_Vec3 pos  = {options.position[0], options.position[1], options.position[2]};
+    const JPH_Vec3 pos = {options.position[0], options.position[1], options.position[2]};
 
     /* 全 0 四元数 = 未提供 → 用 NULL 让 Jolt 用单位四元数；否则归一化后传入 */
     JPH_Quat jq = {0.0f, 0.0f, 0.0f, 1.0f};
@@ -106,7 +113,7 @@ RigidBody createBoxWithOptions(PhysicsSystem *system, const RigidBodyOptions opt
 
     JPH_BoxShape *shape = JPH_BoxShape_Create(&half, JPH_DEFAULT_CONVEX_RADIUS);
     JPH_BodyCreationSettings *cs = JPH_BodyCreationSettings_Create3(
-        (JPH_Shape *)shape, &pos, rot,
+        (JPH_Shape *) shape, &pos, rot,
         options.type == RIGID_BODY_TYPE_STATIC ? JPH_MotionType_Static : JPH_MotionType_Dynamic,
         options.type);
 
@@ -118,28 +125,38 @@ RigidBody createBoxWithOptions(PhysicsSystem *system, const RigidBodyOptions opt
     const JPH_BodyID id = JPH_BodyInterface_CreateAndAddBody(
         system->bodyInterface, cs, JPH_Activation_Activate);
     JPH_BodyCreationSettings_Destroy(cs);
-    JPH_Shape_Destroy((JPH_Shape *)shape);
+    JPH_Shape_Destroy((JPH_Shape *) shape);
 
     if (system->count >= system->capacity) {
         system->capacity *= 2;
-        JPH_BodyID *new = realloc(system->ids, system->capacity * sizeof(JPH_BodyID));
+        JPH_BodyID * new = realloc(system->ids, system->capacity * sizeof(JPH_BodyID));
         if (new != NULL) system->ids = new;
     }
 
     system->ids[system->count++] = id;
-    return (RIGID_BODY_TYPE_DYNAMIC ? (RigidBody){system->count - 1} : (RigidBody){system->count - 1});
+    return (RIGID_BODY_TYPE_DYNAMIC ? (RigidBody)
+    {
+        system->count - 1
+    }
+    :
+    (RigidBody)
+    {
+        system->count - 1
+    }
+    )
+    ;
 }
 
 void stepPhysicsSystem(const PhysicsSystem *system, const float deltaTime) {
     const JPH_PhysicsUpdateError err =
-                JPH_PhysicsSystem_Update(system->physicsSystem, deltaTime, 1, system->tempAllocator, system->jobs);
+        JPH_PhysicsSystem_Update(system->physicsSystem, deltaTime, 1, system->tempAllocator, system->jobs);
     if (err != JPH_PhysicsUpdateError_None) {
-        fprintf(stderr, "physics update error: %d\n", (int)err);
+        fprintf(stderr, "physics update error: %d\n", (int) err);
     }
 }
 
 void getPositionAndRotation(const PhysicsSystem *system, const RigidBody body,
-                            vec3 *position, versor *rotation) {
+    vec3 *position, versor *rotation) {
     JPH_RVec3 p;
     JPH_Quat q;
     JPH_BodyInterface_GetPositionAndRotation(system->bodyInterface, system->ids[body.id], &p, &q);
@@ -164,12 +181,19 @@ Character *createCharacter(PhysicsSystem *system, float height, float radius, ve
     JPH_CharacterVirtualSettings settings;
     JPH_CharacterVirtualSettings_Init(&settings);
 
-    JPH_Shape_Destroy((JPH_Shape *)settings.base.shape);
-    settings.base.shape = (const JPH_Shape *)capsule;
-    settings.base.supportingVolume = (JPH_Plane){{0.0f, 1.0f, 0.0f}, -radius};
+    JPH_Shape_Destroy((JPH_Shape *) settings.base.shape);
+    settings.base.shape = (const JPH_Shape *) capsule;
+    settings.base.supportingVolume = (JPH_Plane)
+    {
+        {
+            0.0f, 1.0f, 0.0f
+        }
+        ,
+        -radius
+    };
     settings.base.maxSlopeAngle = 45.0f * 3.14159265f / 180.0f;
 
-    settings.innerBodyShape = (const JPH_Shape *)capsule;
+    settings.innerBodyShape = (const JPH_Shape *) capsule;
     settings.innerBodyLayer = RIGID_BODY_TYPE_DYNAMIC;
 
     const JPH_RVec3 pos = {position[0], position[1], position[2]};
@@ -177,12 +201,12 @@ Character *createCharacter(PhysicsSystem *system, float height, float radius, ve
 
     Character *character = malloc(sizeof(Character));
     if (!character) {
-        JPH_Shape_Destroy((JPH_Shape *)capsule);
+        JPH_Shape_Destroy((JPH_Shape *) capsule);
         return NULL;
     }
 
     character->handle = JPH_CharacterVirtual_Create(&settings, &pos, &rot, 0, system->physicsSystem);
-    JPH_Shape_Destroy((JPH_Shape *)capsule);
+    JPH_Shape_Destroy((JPH_Shape *) capsule);
 
     if (!character->handle) {
         free(character);
@@ -192,25 +216,25 @@ Character *createCharacter(PhysicsSystem *system, float height, float radius, ve
 }
 
 void destroyCharacter(PhysicsSystem *system, Character *character) {
-    (void)system;
+    (void) system;
     if (!character) return;
-    JPH_CharacterBase_Destroy((JPH_CharacterBase *)character->handle);
+    JPH_CharacterBase_Destroy((JPH_CharacterBase *) character->handle);
     free(character);
 }
 
 void setCharacterVelocity(const PhysicsSystem *system, Character *character, vec3 velocity) {
-    (void)system;
+    (void) system;
     const JPH_Vec3 v = {velocity[0], velocity[1], velocity[2]};
     JPH_CharacterVirtual_SetLinearVelocity(character->handle, &v);
 }
 
 void updateCharacter(const PhysicsSystem *system, Character *character, float deltaTime) {
     JPH_CharacterVirtual_Update(character->handle, deltaTime, RIGID_BODY_TYPE_DYNAMIC,
-                                system->physicsSystem, NULL, NULL, system->tempAllocator);
+        system->physicsSystem, NULL, NULL, system->tempAllocator);
 }
 
 void getCharacterPosition(const PhysicsSystem *system, const Character *character, vec3 out) {
-    (void)system;
+    (void) system;
     JPH_RVec3 p;
     JPH_CharacterVirtual_GetPosition(character->handle, &p);
     out[0] = p.x;
@@ -219,7 +243,7 @@ void getCharacterPosition(const PhysicsSystem *system, const Character *characte
 }
 
 bool characterOnGround(const PhysicsSystem *system, const Character *character) {
-    (void)system;
-    return JPH_CharacterBase_GetGroundState((JPH_CharacterBase *)character->handle)
+    (void) system;
+    return JPH_CharacterBase_GetGroundState((JPH_CharacterBase *) character->handle)
            == JPH_GroundState_OnGround;
 }

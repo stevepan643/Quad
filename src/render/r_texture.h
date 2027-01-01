@@ -17,6 +17,6 @@ typedef struct {
     GLuint id;
 } GPUTexture;
 
-void   releaseGPUTexture(GPUTexture *gpu);
+void releaseGPUTexture(GPUTexture *gpu);
 
 #endif

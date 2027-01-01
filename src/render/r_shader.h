@@ -38,6 +38,7 @@ typedef struct {
 } Shader;
 
 Shader newShader(const char *vertex, const char *fragment);
+
 void deleteShader(const Shader *shader);
 
 void useShader(const Shader *shader);

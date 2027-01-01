@@ -29,10 +29,14 @@ typedef struct Cursor {
     vec2 pendingDelta;
 } Cursor;
 
-void initCursor(Cursor *cursor, GLFWwindow *window);
+void initCursor(Cursor * cursor, GLFWwindow * window);
+
 void cursorSetTracking(Cursor *cursor, bool tracking);
+
 void cursorSetHidden(Cursor *cursor, bool hidden);
+
 void cursorOnMove(Cursor *cursor, double x, double y);
+
 void cursorBeginFrame(Cursor *cursor);
 
 #endif //QUAD_G_CURSOR_H

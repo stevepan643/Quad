@@ -26,7 +26,8 @@ Result loadCPUTexture(const char *path, CPUTexture *texture) {
 
     return RESULT_OK;
 }
-void   releaseCPUTexture(const CPUTexture *texture) {
+
+void releaseCPUTexture(const CPUTexture *texture) {
     if (texture == NULL) return;
     if (texture->data == NULL) return;
     /* stbi_image_free is free */

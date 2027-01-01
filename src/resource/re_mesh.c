@@ -13,7 +13,7 @@
 #include <stdlib.h>
 
 static void upload_attrib(GLuint *vbo, GLint loc, const float *data,
-                          size_t count, size_t comps) {
+    size_t count, size_t comps) {
     if (!data || count == 0 || comps == 0 || comps > 4) {
         *vbo = 0;
         return;
@@ -21,29 +21,34 @@ static void upload_attrib(GLuint *vbo, GLint loc, const float *data,
     glGenBuffers(1, vbo);
     glBindBuffer(GL_ARRAY_BUFFER, *vbo);
     glBufferData(GL_ARRAY_BUFFER, (GLsizeiptr)(count * comps * sizeof(float)),
-                 data, GL_STATIC_DRAW);
-    glEnableVertexAttribArray((GLuint)loc);
-    glVertexAttribPointer((GLuint)loc, (GLint)comps, GL_FLOAT, GL_FALSE, 0, (void *)0);
+        data, GL_STATIC_DRAW);
+    glEnableVertexAttribArray((GLuint) loc);
+    glVertexAttribPointer((GLuint) loc, (GLint) comps, GL_FLOAT, GL_FALSE, 0, (void *) 0);
 }
 
 void releaseCPUMesh(CPUMesh *mesh) {
     if (!mesh) return;
-    free(mesh->positions);  mesh->positions = NULL;
-    free(mesh->uvs);  mesh->uvs = NULL;
-    free(mesh->colors);  mesh->colors = NULL;
-    free(mesh->normals);  mesh->normals = NULL;
-    free(mesh->indices);  mesh->indices = NULL;
+    free(mesh->positions);
+    mesh->positions = NULL;
+    free(mesh->uvs);
+    mesh->uvs = NULL;
+    free(mesh->colors);
+    mesh->colors = NULL;
+    free(mesh->normals);
+    mesh->normals = NULL;
+    free(mesh->indices);
+    mesh->indices = NULL;
     mesh->vc = mesh->ic = 0;
 }
 
 Result loadGPUMesh(const CPUMesh *cpu, GPUMesh *gpu) {
-    gpu->mode         = GL_TRIANGLES;
-    gpu->index_count  = (GLsizei)cpu->ic;
-    gpu->vertex_count = (GLsizei)cpu->vc;
+    gpu->mode = GL_TRIANGLES;
+    gpu->index_count = (GLsizei) cpu->ic;
+    gpu->vertex_count = (GLsizei) cpu->vc;
     gpu->loc_pos = 0;
-    gpu->loc_uv  = 1;
+    gpu->loc_uv = 1;
     gpu->loc_col = 2;
-    gpu->loc_norm= 3;
+    gpu->loc_norm = 3;
 
     glGenVertexArrays(1, &gpu->vao);
     glBindVertexArray(gpu->vao);
@@ -63,8 +68,8 @@ Result loadGPUMesh(const CPUMesh *cpu, GPUMesh *gpu) {
         glGenBuffers(1, &gpu->ebo);
         glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, gpu->ebo);
         glBufferData(GL_ELEMENT_ARRAY_BUFFER,
-                     (GLsizeiptr)(cpu->ic * sizeof(unsigned int)),
-                     cpu->indices, GL_STATIC_DRAW);
+            (GLsizeiptr)(cpu->ic * sizeof(unsigned int)),
+            cpu->indices, GL_STATIC_DRAW);
     }
 
     glBindVertexArray(0);

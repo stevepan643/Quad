@@ -23,24 +23,36 @@ Result readFile(const char *fileName, char **content, size_t *length) {
     }
 
     f = fopen(fileName, "rb");
-    if (!f) { result = RESULT_ERR_IO_OPEN; goto cleanup; }
+    if (!f) {
+        result = RESULT_ERR_IO_OPEN;
+        goto cleanup;
+    }
 
-    if (fseek(f, 0, SEEK_END) != 0) { result = RESULT_ERR_IO_SEEK; goto cleanup; }
+    if (fseek(f, 0, SEEK_END) != 0) {
+        result = RESULT_ERR_IO_SEEK;
+        goto cleanup;
+    }
     long fsize = ftell(f);
-    if (fsize < 0) { result = RESULT_ERR_IO_SEEK; goto cleanup; }
+    if (fsize < 0) {
+        result = RESULT_ERR_IO_SEEK;
+        goto cleanup;
+    }
     rewind(f);
 
-    buffer = malloc((size_t)fsize + 1);
-    if (!buffer) { result = RESULT_ERR_OUT_OF_MEMORY; goto cleanup; }
+    buffer = malloc((size_t) fsize + 1);
+    if (!buffer) {
+        result = RESULT_ERR_OUT_OF_MEMORY;
+        goto cleanup;
+    }
 
-    if (fread(buffer, 1, (size_t)fsize, f) != (size_t)fsize) {
+    if (fread(buffer, 1, (size_t) fsize, f) != (size_t) fsize) {
         result = RESULT_ERR_IO_READ;
         goto cleanup;
     }
     buffer[fsize] = '\0';
 
     *content = buffer;
-    if (length != NULL) *length = (size_t)fsize;
+    if (length != NULL) *length = (size_t) fsize;
     buffer = NULL;
 
 cleanup:

@@ -21,6 +21,7 @@
 #include "resource/re_manager.h"
 
 typedef uint8_t KeyEvents;
+
 enum { KEY_EV_PRESSED = 1u << 0, KEY_EV_RELEASED = 1u << 1 };
 
 typedef struct Game {
@@ -37,8 +38,9 @@ typedef struct Game {
 } Game;
 
 void initGame(Game *game);
+
 void endGame(Game *game);
 
-void runGame(Game *game, void(*inLoop)(Game *game, float deltaTime, float time, void *user), void *user);
+void runGame(Game *game, void (*inLoop)(Game *game, float deltaTime, float time, void *user), void *user);
 
 #endif //QUAD_G_GAME_H

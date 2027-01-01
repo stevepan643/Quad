@@ -2,8 +2,7 @@
 
 #include "layer/l_stack.h"
 
-static void test_init(void)
-{
+static void test_init(void) {
     LayerStack stack;
 
     Result result = initLayerStack(&stack);
@@ -16,8 +15,7 @@ static void test_init(void)
     destroyLayerStack(&stack);
 }
 
-static void test_add_layer(void)
-{
+static void test_add_layer(void) {
     LayerStack stack;
     initLayerStack(&stack);
 
@@ -49,17 +47,15 @@ static void test_add_layer(void)
 
 static unsigned int join_count = 0;
 
-static Result test_join(Layer *self)
-{
-    (void)self;
+static Result test_join(Layer *self) {
+    (void) self;
 
     join_count++;
 
     return RESULT_OK;
 }
 
-static void test_add(void)
-{
+static void test_add(void) {
     LayerStack stack;
     initLayerStack(&stack);
 
@@ -93,14 +89,12 @@ static void test_add(void)
 
 static unsigned int leave_count = 0;
 
-static void test_leave(Layer *self)
-{
-    (void)self;
+static void test_leave(Layer *self) {
+    (void) self;
     leave_count++;
 }
 
-static void test_destroy(void)
-{
+static void test_destroy(void) {
     LayerStack stack;
     initLayerStack(&stack);
 
@@ -132,15 +126,13 @@ static void test_destroy(void)
     CU_ASSERT_EQUAL(leave_count, 2);
 }
 
-int main(void)
-{
+int main(void) {
     if (CU_initialize_registry() != CUE_SUCCESS)
         return CU_get_error();
 
     CU_pSuite suite = CU_add_suite("LayerStack", NULL, NULL);
 
-    if (suite == NULL)
-    {
+    if (suite == NULL) {
         CU_cleanup_registry();
         return CU_get_error();
     }

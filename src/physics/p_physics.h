@@ -23,9 +23,13 @@ typedef enum {
 } RigidBodyType;
 
 typedef struct PhysicsSystem PhysicsSystem;
-typedef struct RigidBody {uint64_t id;} RigidBody;
+
+typedef struct RigidBody {
+    uint64_t id;
+} RigidBody;
 
 PhysicsSystem *initPhysicsSystem();
+
 void destroyPhysicsSystem(PhysicsSystem *system);
 
 typedef struct RigidBodyOptions {
@@ -38,6 +42,7 @@ typedef struct RigidBodyOptions {
 } RigidBodyOptions;
 
 RigidBody createBoxWithOptions(PhysicsSystem *system, RigidBodyOptions options);
+
 #define createBox(system, ...) \
     createBoxWithOptions(system, (RigidBodyOptions){__VA_ARGS__})
 
@@ -48,12 +53,15 @@ void getPositionAndRotation(const PhysicsSystem *system, RigidBody body, vec3 *p
 typedef struct Character Character;
 
 Character *createCharacter(PhysicsSystem *system, float height, float radius, vec3 position);
+
 void destroyCharacter(PhysicsSystem *system, Character *character);
 
 void setCharacterVelocity(const PhysicsSystem *system, Character *character, vec3 velocity);
+
 void updateCharacter(const PhysicsSystem *system, Character *character, float deltaTime);
 
 void getCharacterPosition(const PhysicsSystem *system, const Character *character, vec3 out);
+
 bool characterOnGround(const PhysicsSystem *system, const Character *character);
 
 #endif //QUAD_P_PHYSICS_H

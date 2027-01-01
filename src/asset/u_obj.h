@@ -11,7 +11,6 @@
 #ifndef QUAD_U_OBJ_H
 #define QUAD_U_OBJ_H
 
-
 #include "../resource/re_mesh.h"
 
 int loadObjMesh(const char *path, CPUMesh *out, char *errbuf, size_t errbuf_size);

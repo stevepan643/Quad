@@ -22,11 +22,12 @@ typedef struct {
     GLuint ebo;
     GLsizei index_count;
     GLsizei vertex_count;
-    GLenum  mode;
+    GLenum mode;
     int loc_pos, loc_uv, loc_col, loc_norm;
 } GPUMesh;
 
 void releaseGPUMesh(const GPUMesh *mesh);
+
 void drawMesh(const GPUMesh *mesh);
 
 #endif /* QUAD_R_MESH_H */

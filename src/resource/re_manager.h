@@ -33,15 +33,44 @@
  * Entity      N : 1    Entity (Only 1 parent)
  */
 
-
 /* TODO: Implement find 1 cpu texture to multiple gpu texture */
 /* Resource Entry */
-typedef struct { CPUMeshKey key;    uint64_t index; UT_hash_handle hh; } CPUMeshEntry;
-typedef struct { CPUTextureKey key; uint64_t index; UT_hash_handle hh; GPUTextureKey defaultGPUKey; } CPUTextureEntry;
-typedef struct { CPUMeshKey key;    uint64_t index; UT_hash_handle hh; } GPUMeshEntry;
-typedef struct { GPUTextureKey key; uint64_t index; UT_hash_handle hh; } GPUTextureEntry;
-typedef struct { MaterialKey key;   uint64_t index; UT_hash_handle hh; } MaterialEntry;
-typedef struct { ShaderKey key;     uint64_t index; UT_hash_handle hh; } ShaderEntry;
+typedef struct {
+    CPUMeshKey key;
+    uint64_t index;
+    UT_hash_handle hh;
+} CPUMeshEntry;
+
+typedef struct {
+    CPUTextureKey key;
+    uint64_t index;
+    UT_hash_handle hh;
+    GPUTextureKey defaultGPUKey;
+} CPUTextureEntry;
+
+typedef struct {
+    CPUMeshKey key;
+    uint64_t index;
+    UT_hash_handle hh;
+} GPUMeshEntry;
+
+typedef struct {
+    GPUTextureKey key;
+    uint64_t index;
+    UT_hash_handle hh;
+} GPUTextureEntry;
+
+typedef struct {
+    MaterialKey key;
+    uint64_t index;
+    UT_hash_handle hh;
+} MaterialEntry;
+
+typedef struct {
+    ShaderKey key;
+    uint64_t index;
+    UT_hash_handle hh;
+} ShaderEntry;
 
 /*
  * At present, CPU resources don't need to be frequently unloaded and reloaded,
@@ -75,35 +104,47 @@ typedef struct ResourceManager {
     GPUTextureKey defaultWhiteTexture;
     GPUTextureKey defaultNormalTexture;
 
-    CPUMeshEntry    *cpuMeshHash;
+    CPUMeshEntry *cpuMeshHash;
     CPUTextureEntry *cpuTextureHash;
-    GPUMeshEntry    *gpuMeshHash;
+    GPUMeshEntry *gpuMeshHash;
     GPUTextureEntry *gpuTextureHash;
-    MaterialEntry   *materialHash;
-    ShaderEntry     *shaderHash;
+    MaterialEntry *materialHash;
+    ShaderEntry *shaderHash;
 } ResourceManager;
 
 Result initResourceManager(ResourceManager *manager);
-void   releaseResourceManager(ResourceManager *manager);
 
-const CPUMesh       *getCPUMesh     (const ResourceManager *manager, CPUMeshKey key);
-const CPUTexture    *getCPUTexture  (const ResourceManager *manager, CPUTextureKey key);
-const GPUMesh       *getGPUMesh     (const ResourceManager *manager, GPUMeshKey key);
-const GPUTexture    *getGPUTexture  (const ResourceManager *manager, GPUTextureKey key);
-const CPUMaterial   *getMaterial    (const ResourceManager *manager, MaterialKey key);
-const Shader        *getShader      (const ResourceManager *manager, ShaderKey key);
+void releaseResourceManager(ResourceManager *manager);
+
+const CPUMesh *getCPUMesh(const ResourceManager *manager, CPUMeshKey key);
+
+const CPUTexture *getCPUTexture(const ResourceManager *manager, CPUTextureKey key);
+
+const GPUMesh *getGPUMesh(const ResourceManager *manager, GPUMeshKey key);
+
+const GPUTexture *getGPUTexture(const ResourceManager *manager, GPUTextureKey key);
+
+const CPUMaterial *getMaterial(const ResourceManager *manager, MaterialKey key);
+
+const Shader *getShader(const ResourceManager *manager, ShaderKey key);
 
 /* Resolve a resource-layer material into a renderer-layer material view. */
 Result resolveGPUMaterial(const ResourceManager *manager, MaterialKey key,
-                          GPUMaterial *out);
+    GPUMaterial *out);
+
 Result resolveCPUTexture(const ResourceManager *manager, CPUTextureKey key,
-                         const GPUTexture **out);
+    const GPUTexture **out);
 
 Result addCPUMesh(ResourceManager *manager, const CPUMesh *mesh, CPUMeshKey *key);
+
 Result addCPUTexture(ResourceManager *manager, const CPUTexture *texture, CPUTextureKey *key);
+
 Result bindGPUMesh(ResourceManager *manager, const GPUMesh *mesh, CPUMeshKey cpu, GPUMeshKey *key);
+
 Result bindGPUTexture(ResourceManager *manager, const GPUTexture *texture, CPUTextureKey cpu, GPUTextureKey *key);
+
 Result addMaterial(ResourceManager *manager, const CPUMaterial *material, MaterialKey *key);
+
 Result addShader(ResourceManager *manager, const Shader *shader, ShaderKey *key);
 
 #endif //QUAD_G_MANAGER_H

@@ -15,10 +15,11 @@
 
 void initCamera(Camera *camera, vec3 position, float yaw, float pitch) {
     glm_vec3_copy(position, camera->position);
-    camera->yaw   = yaw;
+    camera->yaw = yaw;
     camera->pitch = pitch;
     camera->aspectRatio = 16.f / 9.f;
 }
+
 void updateCameraAspect(Camera *camera, float aspectRatio) {
     camera->aspectRatio = aspectRatio;
 }
@@ -30,6 +31,7 @@ void setCameraPosition(Camera *camera, vec3 position) {
 void getProjectionMatrix(Camera *camera, mat4 *projectionMatrix) {
     glm_perspective(glm_rad(60.f), camera->aspectRatio, 0.1f, 10000.f, *projectionMatrix);
 }
+
 void getViewMatrix(Camera *camera, mat4 *viewMatrix) {
     vec3 front = {
         cosf(camera->pitch) * cosf(camera->yaw),
@@ -41,5 +43,12 @@ void getViewMatrix(Camera *camera, mat4 *viewMatrix) {
     vec3 target;
     glm_vec3_add(camera->position, front, target);
 
-    glm_lookat(camera->position, target, (vec3){0.f, 1.f, 0.f}, *viewMatrix);
+    glm_lookat(camera->position, target, (vec3)
+    {
+        0.f, 1.f, 0.f
+    }
+    ,
+    *viewMatrix
+    )
+    ;
 }

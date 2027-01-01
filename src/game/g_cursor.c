@@ -18,8 +18,8 @@ void initCursor(Cursor *cursor, GLFWwindow *window) {
 
     double x, y;
     glfwGetCursorPos(window, &x, &y);
-    cursor->position[0] = (float)x;
-    cursor->position[1] = (float)y;
+    cursor->position[0] = (float) x;
+    cursor->position[1] = (float) y;
 }
 
 void cursorSetTracking(Cursor *cursor, bool tracking) {
@@ -36,14 +36,14 @@ void cursorSetHidden(Cursor *cursor, bool hidden) {
 
     cursor->hidden = hidden;
     glfwSetInputMode(cursor->window, GLFW_CURSOR,
-                     hidden ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
+        hidden ? GLFW_CURSOR_DISABLED : GLFW_CURSOR_NORMAL);
 
     cursor->hasLastPosition = false;
 }
 
 void cursorOnMove(Cursor *cursor, double x, double y) {
-    float fx = (float)x;
-    float fy = (float)y;
+    float fx = (float) x;
+    float fy = (float) y;
 
     cursor->position[0] = fx;
     cursor->position[1] = fy;

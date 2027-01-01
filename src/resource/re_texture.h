@@ -33,7 +33,8 @@ typedef struct {
 
 /* TODO: multiple CPU texture import methods */
 Result loadCPUTexture(const char *path, CPUTexture *texture);
-void   releaseCPUTexture(const CPUTexture *texture);
+
+void releaseCPUTexture(const CPUTexture *texture);
 
 Result loadGPUTexture(const CPUTexture *cpu, GPUTexture *gpu, TextureOptions options);
 

@@ -38,25 +38,25 @@ static const Key k_glfwKeyMap[GLFW_KEY_LAST + 1] = {
     [GLFW_KEY_6] = QUAD_KEY_6, [GLFW_KEY_7] = QUAD_KEY_7,
     [GLFW_KEY_8] = QUAD_KEY_8, [GLFW_KEY_9] = QUAD_KEY_9,
 
-    [GLFW_KEY_ESCAPE]      = QUAD_KEY_ESC,
-    [GLFW_KEY_BACKSPACE]   = QUAD_KEY_BACKSPACE,
-    [GLFW_KEY_TAB]         = QUAD_KEY_TAB,
-    [GLFW_KEY_ENTER]       = QUAD_KEY_ENTER,
-    [GLFW_KEY_SPACE]       = QUAD_KEY_SPACE,
-    [GLFW_KEY_MINUS]       = QUAD_KEY_MINUS,
-    [GLFW_KEY_EQUAL]       = QUAD_KEY_EQUAL,
-    [GLFW_KEY_LEFT_SHIFT]  = QUAD_KEY_LEFT_SHIFT,
+    [GLFW_KEY_ESCAPE] = QUAD_KEY_ESC,
+    [GLFW_KEY_BACKSPACE] = QUAD_KEY_BACKSPACE,
+    [GLFW_KEY_TAB] = QUAD_KEY_TAB,
+    [GLFW_KEY_ENTER] = QUAD_KEY_ENTER,
+    [GLFW_KEY_SPACE] = QUAD_KEY_SPACE,
+    [GLFW_KEY_MINUS] = QUAD_KEY_MINUS,
+    [GLFW_KEY_EQUAL] = QUAD_KEY_EQUAL,
+    [GLFW_KEY_LEFT_SHIFT] = QUAD_KEY_LEFT_SHIFT,
     [GLFW_KEY_RIGHT_SHIFT] = QUAD_KEY_RIGHT_SHIFT,
-    [GLFW_KEY_BACKSLASH]   = QUAD_KEY_BACKSLASH,
-    [GLFW_KEY_UP]          = QUAD_KEY_UP,
-    [GLFW_KEY_DOWN]        = QUAD_KEY_DOWN,
-    [GLFW_KEY_LEFT]        = QUAD_KEY_LEFT,
-    [GLFW_KEY_RIGHT]       = QUAD_KEY_RIGHT,
+    [GLFW_KEY_BACKSLASH] = QUAD_KEY_BACKSLASH,
+    [GLFW_KEY_UP] = QUAD_KEY_UP,
+    [GLFW_KEY_DOWN] = QUAD_KEY_DOWN,
+    [GLFW_KEY_LEFT] = QUAD_KEY_LEFT,
+    [GLFW_KEY_RIGHT] = QUAD_KEY_RIGHT,
 };
 
 static const Key k_glfwMouseMap[GLFW_MOUSE_BUTTON_LAST + 1] = {
-    [GLFW_MOUSE_BUTTON_LEFT]   = QUAD_KEY_MOUSE_LEFT,
-    [GLFW_MOUSE_BUTTON_RIGHT]  = QUAD_KEY_MOUSE_RIGHT,
+    [GLFW_MOUSE_BUTTON_LEFT] = QUAD_KEY_MOUSE_LEFT,
+    [GLFW_MOUSE_BUTTON_RIGHT] = QUAD_KEY_MOUSE_RIGHT,
     [GLFW_MOUSE_BUTTON_MIDDLE] = QUAD_KEY_MOUSE_MIDDLE,
 };
 
@@ -67,17 +67,17 @@ static void keyCallback(GLFWwindow *win, int glfwKey, int scancode, int action, 
     Key k = k_glfwKeyMap[glfwKey];
     if (k == QUAD_KEY_UNKNOWN) return;
 
-    if      (action == GLFW_PRESS)   g->pending[k] |= KEY_EV_PRESSED;
+    if (action == GLFW_PRESS) g->pending[k] |= KEY_EV_PRESSED;
     else if (action == GLFW_RELEASE) g->pending[k] |= KEY_EV_RELEASED;
 }
 
 static void beginInputFrame(Game *g) {
     for (int k = 1; k < QUAD_KEY_COUNT; k++) {
         KeyEvents ev = g->pending[k];
-        KeyState *s  = &g->input.keys[k];
-        s->pressed  = (ev & KEY_EV_PRESSED)  != 0;
+        KeyState *s = &g->input.keys[k];
+        s->pressed = (ev & KEY_EV_PRESSED) != 0;
         s->released = (ev & KEY_EV_RELEASED) != 0;
-        s->held     = (s->held || s->pressed) && !s->released;
+        s->held = (s->held || s->pressed) && !s->released;
         g->pending[k] = 0;
     }
 
@@ -87,14 +87,14 @@ static void beginInputFrame(Game *g) {
 }
 
 static void mouseButtonCallback(GLFWwindow *win, int button, int action, int mods) {
-    (void)mods;
+    (void) mods;
     Game *g = glfwGetWindowUserPointer(win);
     if (!g || button < 0 || button > GLFW_MOUSE_BUTTON_LAST) return;
 
     Key k = k_glfwMouseMap[button];
     if (k == QUAD_KEY_UNKNOWN) return;
 
-    if      (action == GLFW_PRESS)   g->pending[k] |= KEY_EV_PRESSED;
+    if (action == GLFW_PRESS) g->pending[k] |= KEY_EV_PRESSED;
     else if (action == GLFW_RELEASE) g->pending[k] |= KEY_EV_RELEASED;
 }
 
@@ -104,7 +104,7 @@ static void cursorPosCallback(GLFWwindow *win, double x, double y) {
 }
 
 static void framebufferCallback(GLFWwindow *win, int w, int h) {
-    (void)win;
+    (void) win;
     glViewport(0, 0, w, h);
     Game *game = glfwGetWindowUserPointer(win);
     updateCameraAspect(&game->camera, (float) w / h);
@@ -140,7 +140,7 @@ void initGame(Game *game) {
     glfwSetFramebufferSizeCallback(game->window, framebufferCallback);
     glfwSetKeyCallback(game->window, keyCallback);
 
-    if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
+    if (!gladLoadGLLoader((GLADloadproc) glfwGetProcAddress)) {
         fprintf(stderr, "Failed to initialize GLAD\n");
         glfwDestroyWindow(game->window);
         glfwTerminate();
@@ -157,22 +157,23 @@ void initGame(Game *game) {
 
     initCursor(&game->cursor, game->window);
 }
+
 void endGame(Game *game) {
     releaseResourceManager(&game->manager);
     if (game->window) glfwDestroyWindow(game->window);
     glfwTerminate();
 }
 
-void runGame(Game *game, void(*inLoop)(Game *game, float deltaTime, float time, void *user), void *user) {
+void runGame(Game * game, void(*inLoop)(Game * game, float deltaTime, float time, void *user), void *user) {
     glEnable(GL_DEPTH_TEST);
     glfwSwapInterval(1);
     float lastTime = glfwGetTime();
     while (!glfwWindowShouldClose(game->window)) {
         glfwPollEvents();
         beginInputFrame(game);
-        float now = (float)glfwGetTime();
-        float dt  = now - lastTime;
-        lastTime  = now;
+        float now = (float) glfwGetTime();
+        float dt = now - lastTime;
+        lastTime = now;
         if (dt > 0.1f) dt = 0.1f;
 
         glClearColor(.2f, .2f, .2f, 1.f);
