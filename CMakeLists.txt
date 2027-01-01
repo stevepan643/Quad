@@ -13,6 +13,7 @@ add_subdirectory(vendor/cgltf)
 add_subdirectory(vendor/stb)
 add_subdirectory(vendor/joltc)
 add_subdirectory(vendor/flecs)
+add_subdirectory(vendor/log.c)
 
 add_library(QuadCore STATIC
         src/render/r_mesh.c
@@ -39,7 +40,7 @@ add_library(QuadCore STATIC
 )
 
 target_include_directories(QuadCore PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src)
-target_link_libraries(QuadCore PUBLIC glfw glad cglm tinyobjloader_c miniaudio uthash cgltf stb joltc flecs)
+target_link_libraries(QuadCore PUBLIC glfw glad cglm tinyobjloader_c miniaudio uthash cgltf stb joltc flecs logc)
 
 enable_testing()
 option(QUAD_BUILD_TESTS "Build Quad tests" ON)

@@ -52,3 +52,8 @@ flecs:
     Version:    4.2.0
     License:    MIT
     Path:       vendor/flecs
+
+log.c:
+    Version:    0.1.0
+    License:    MIT
+    Path:       vendor/log.c
